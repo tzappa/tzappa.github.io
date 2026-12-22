@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Political Map of the World</title>
+<meta name="description" content="Interactive, Europe-centred political map of the world with area, population, GDP and other basic facts for every country.">
+<script>
+(function () {
+    var t = null;
+    try { t = localStorage.getItem('world-map-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+:root {
+    --bar: #003399; --bar-ink: #fff; --gold: #ffcc00;
+    --surface: #fff; --surface-2: #f1f4f9; --ink: #1c2434; --ink-2: #515b6e; --line: #cfd6e2;
+    --accent: #003399; --accent-ink: #fff;
+    --page: #dfe8f1; --shadow: 0 2px 10px rgba(20, 35, 70, .18);
+    color-scheme: light;
+}
+[data-theme="dark"] {
+    --bar: #0a1c4a; --surface: #141d30; --surface-2: #1e2940; --ink: #edf1f8; --ink-2: #a9b4c8; --line: #33405a;
+    --accent: #ffcc00; --accent-ink: #14203c;
+    --page: #080e1a; --shadow: 0 2px 12px rgba(0, 0, 0, .5);
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--page); color: var(--ink); font: 15px/1.45 Arial, Helvetica, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; box-shadow: 0 0 0 1px #003399; }
+
+.bar { display: flex; align-items: center; gap: 10px 16px; padding: 10px 16px; background: var(--bar); color: var(--bar-ink); border-bottom: 4px solid var(--gold); position: relative; z-index: 5; }
+.bar h1 { font-size: 19px; line-height: 1.2; margin: 0; }
+.bar a { color: inherit; text-decoration: none; font-size: 14px; white-space: nowrap; }
+.bar a:hover { text-decoration: underline; }
+.search { position: relative; flex: 0 1 340px; margin-left: auto; }
+.search input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.search input::placeholder { color: var(--ink-2); opacity: 1; }
+.results { position: absolute; inset: 44px 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); max-height: 320px; overflow: auto; }
+.results li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 3px; cursor: pointer; }
+.results li[aria-selected="true"], .results li:hover { background: var(--surface-2); }
+.results .none { color: var(--ink-2); cursor: default; }
+.barbtn { height: 40px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 4px; background: transparent; color: #fff; white-space: nowrap; }
+.barbtn:hover { background: rgba(255, 255, 255, .14); }
+
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas.over { cursor: pointer; }
+canvas.drag { cursor: grabbing; }
+canvas:focus-visible { outline-offset: -4px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); }
+.layers { position: absolute; top: 12px; left: 12px; display: flex; padding: 3px; max-width: calc(100% - 24px); overflow-x: auto; }
+.layers button { border: 0; background: none; padding: 8px 12px; border-radius: 3px; white-space: nowrap; }
+.layers button:hover { background: var(--surface-2); }
+.layers button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: bold; }
+.legend { position: absolute; left: 12px; bottom: 34px; padding: 10px 12px; font-size: 13px; }
+.legend b { display: block; margin-bottom: 5px; }
+.legend div { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
+.legend i { width: 20px; height: 13px; border: 1px solid var(--line); flex: none; }
+.zoom { position: absolute; right: 12px; bottom: 34px; display: flex; flex-direction: column; overflow: hidden; }
+.zoom button { width: 44px; height: 42px; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 21px; line-height: 1; display: grid; place-items: center; }
+.zoom button:last-child { border: 0; }
+.zoom button:hover { background: var(--surface-2); }
+.zoom svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.credit { position: absolute; left: 12px; right: 12px; bottom: 7px; font-size: 12px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
+.credit button { pointer-events: auto; border: 0; background: none; padding: 0; color: inherit; text-decoration: underline; font-size: inherit; }
+.tip { position: absolute; left: 0; top: 0; pointer-events: none; padding: 7px 10px; font-size: 14px; max-width: 260px; }
+.tip span { display: block; color: var(--ink-2); font-size: 13px; }
+.flag { width: 24px; height: 18px; object-fit: cover; border: 1px solid var(--line); flex: none; }
+
+.panel { position: absolute; top: 12px; right: 12px; width: 340px; max-height: calc(100% - 236px); overflow: auto; z-index: 3; }
+.panel header { display: flex; gap: 12px; padding: 16px 16px 12px; align-items: flex-start; }
+.panel header .flag { width: 56px; height: 42px; }
+.panel h2 { margin: 0; font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; }
+.panel header p { margin: 3px 0 0; color: var(--ink-2); font-size: 13px; }
+.panel .close { margin: -6px -8px 0 auto; width: 40px; height: 40px; flex: none; border: 0; background: none; font-size: 24px; border-radius: 4px; }
+.panel .close:hover { background: var(--surface-2); }
+.eu { margin: 0 16px 12px; padding: 8px 10px; background: #003399; color: #fff; border-left: 5px solid #ffcc00; font-size: 14px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border-block: 1px solid var(--line); margin: 0; }
+.stats div { background: var(--surface); padding: 9px 16px; }
+.stats dt, .facts dt { color: var(--ink-2); font-size: 13px; }
+.stats dd { margin: 0; font-size: 18px; font-weight: bold; }
+.stats small { font-weight: normal; font-size: 12px; color: var(--ink-2); }
+.facts { margin: 0; padding: 10px 16px; display: grid; grid-template-columns: 96px 1fr; gap: 6px 10px; font-size: 14px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.note { margin: 0; padding: 10px 16px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+
+dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(5, 12, 30, .55); }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { margin: 0; font-size: 19px; }
+.dlg-head button { width: 40px; height: 40px; border: 0; background: none; font-size: 24px; }
+.dlg-body { overflow: auto; }
+.prose { padding: 6px 18px 18px; max-width: 70ch; }
+.prose a { color: inherit; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { position: sticky; top: 0; background: var(--surface-2); text-align: right; padding: 0; }
+th button { width: 100%; border: 0; background: none; font-weight: bold; padding: 10px 12px; text-align: inherit; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+td { padding: 6px 12px; text-align: right; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 2px 0; text-align: left; white-space: normal; min-width: 150px; }
+td button:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+    .bar { flex-wrap: wrap; padding: 8px 12px; }
+    .bar h1 { flex: 1; font-size: 17px; }
+    .bar .home { display: none; }
+    .search { order: 5; flex: 1 1 100%; margin: 0; }
+    .search input { font-size: 16px; }
+    .barbtn { padding: 0 10px; font-size: 14px; }
+    .panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 56%; border-radius: 10px 10px 0 0; border-width: 1px 0 0; }
+    .layers { right: 12px; width: max-content; }
+    .layers button { padding: 10px 7px; font-size: 13px; }
+    .legend { font-size: 12px; padding: 7px 9px; }
+}
+@media (max-width: 760px), (max-height: 600px) { .has-panel .legend, .has-panel .zoom { display: none; } }
+@media (max-height: 600px) and (min-width: 761px) { .panel { max-height: calc(100% - 40px); } }
+</style>
+</head>
+<body>
+<header class="bar">
+    <h1>Political Map of the World</h1>
+    <a class="home" href="index.html">All tools</a>
+    <div class="search">
+        <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Find a country or capital" placeholder="Find a country or capital" autocomplete="off" spellcheck="false">
+        <ul class="results" id="results" role="listbox" aria-label="Matches" hidden></ul>
+    </div>
+    <button class="barbtn" id="openList" type="button">Table</button>
+    <button class="barbtn" id="theme" type="button"></button>
+</header>
+<main class="stage" id="stage">
+    <canvas id="map" tabindex="0" role="application" aria-label="World map. Arrow keys move, plus and minus zoom. Use the search box or the table to reach a country by name."></canvas>
+    <div class="layers box" id="layers" role="group" aria-label="Map colouring">
+        <button type="button" data-layer="political">Political</button>
+        <button type="button" data-layer="eu">European Union</button>
+        <button type="button" data-layer="density">Density</button>
+        <button type="button" data-layer="gdp">GDP per person</button>
+    </div>
+    <div class="legend box" id="legend" hidden></div>
+    <div class="zoom box">
+        <button type="button" id="zin" aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" id="zout" aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" id="zeu" aria-label="Show Europe" title="Show Europe" style="font-size:14px;font-weight:bold">EU</button>
+        <button type="button" id="zworld" aria-label="Show the whole world" title="Show the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></button>
+    </div>
+    <aside class="panel box" id="panel" aria-live="polite" hidden></aside>
+    <div class="tip box" id="tip" hidden></div>
+    <div class="credit"><button type="button" id="openAbout">Sources and borders</button></div>
+</main>
+
+<dialog id="list" aria-labelledby="listTitle">
+    <div class="dlg-head"><h2 id="listTitle">Countries and territories</h2><button type="button" class="x" aria-label="Close">×</button></div>
+    <div class="dlg-body"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
+</dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+    <div class="dlg-head"><h2 id="aboutTitle">Sources and borders</h2><button type="button" class="x" aria-label="Close">×</button></div>
+    <div class="dlg-body prose">
+        <p>The map is centred on Europe (11° E) in the equal-area Equal Earth projection, so country sizes can be compared directly.</p>
+        <p>Borders are drawn to follow positions taken by the European Union: Ukraine, Georgia, Moldova and Cyprus are shown within their internationally recognised borders, and the Golan Heights, the West Bank and East Jerusalem are not shown as part of Israel. This is an independent project, not an official EU publication. Boundaries and names do not imply endorsement.</p>
+        <p>Overseas regions that are part of a country, such as French Guiana, are shown together with it. Territories with their own status are listed separately.</p>
+        <p>Data, December 2026:</p>
+        <ul>
+            <li>Borders, lakes and capitals: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public domain, adapted.</li>
+            <li>Population and GDP in current US dollars: <a href="https://data.worldbank.org/">World Bank</a>, CC BY 4.0. The year is given with each figure. Population of territories the World Bank does not cover is from Natural Earth and is older.</li>
+            <li>Areas, languages, currencies and codes: <a href="https://github.com/mledoze/countries">mledoze/countries</a>, ODbL, with corrections.</li>
+            <li>Flags: <a href="https://github.com/lipis/flag-icons">flag-icons</a>, MIT licence.</li>
+        </ul>
+    </div>
+</dialog>
+<noscript>This map needs JavaScript.</noscript>
+<script src="world-map-data.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const root = document.documentElement, stage = $('stage'), cv = $('map'), ctx = cv.getContext('2d');
+const countries = WORLD.countries, byId = new Map(countries.map(c => [c.id, c]));
+countries.forEach(c => { c.den = c.p && c.a ? c.p / c.a : null; c.pc = c.g && c.p ? c.g / c.p : null; });
+
+/* ---------- formatting ---------- */
+const nf = new Intl.NumberFormat('en-GB');
+const sig = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 3 });
+const fmtInt = v => v == null ? 'No data' : nf.format(Math.round(v));
+const fmtDen = v => v == null ? 'No data' : v > 0 && v < .1 ? sig.format(+v.toPrecision(1)) : v < 10 ? nf.format(+v.toFixed(1)) : nf.format(Math.round(v));
+const fmtArea = v => v != null && v < 10 ? nf.format(v) : fmtInt(v);
+const fmtBig = v => v == null ? 'No data' : v >= 1e12 ? sig.format(v / 1e12) + ' trillion' : v >= 1e9 ? sig.format(v / 1e9) + ' billion' : v >= 1e6 ? sig.format(v / 1e6) + ' million' : nf.format(v);
+const usd = s => s === 'No data' ? s : '$' + s;
+const flag = c => c.cc ? `<img class="flag" src="flags/${c.cc}.svg" alt="" loading="lazy">` : '<span class="flag"></span>';
+
+/* ---------- colours ---------- */
+const THEMES = {
+    light: {
+        page: '#dfe8f1', sea: '#cfe0ee', grid: 'rgba(60,100,145,.16)', coast: '#6f8caa', border: '#fff', borderData: '#fff', ink: '#1c2434', halo: 'rgba(255,255,255,.85)', water: '#3f6c96',
+        political: ['#f3d98b', '#a9cfa4', '#eeb39b', '#b9b5dd', '#f2c1cf', '#9fc9cf'], ice: '#f6f8fa', none: '#dcdfe4', select: '#003399',
+        eu: { euro: '#2d5fc4', member: '#8fb0ea', candidate: '#ffcc00', potential: '#ffe78a', '': '#e6e7ea' },
+        ramp: ['#d8efdf', '#a9d8bd', '#74bb9c', '#43977d', '#1f7060', '#0c4740']
+    },
+    dark: {
+        page: '#080e1a', sea: '#101c31', grid: 'rgba(150,180,225,.10)', coast: '#5a7396', border: '#0c1424', borderData: '#0c1424', ink: '#f2f5fa', halo: 'rgba(8,14,26,.8)', water: '#7fa6d2',
+        political: ['#7d6a35', '#3f6b4c', '#84503f', '#565291', '#7d4662', '#2f6873'], ice: '#5d6a7d', none: '#39445a', select: '#ffcc00',
+        eu: { euro: '#3f74e0', member: '#8db0f5', candidate: '#d9ab00', potential: '#8f7a2e', '': '#364158' },
+        ramp: ['#17443f', '#1f6357', '#2f8371', '#50a58c', '#85c8ab', '#c9ecd6']
+    }
+};
+const BINS = {
+    density: { title: 'People per km²', at: [10, 50, 100, 250, 1000], labels: ['Under 10', '10 to 50', '50 to 100', '100 to 250', '250 to 1,000', '1,000 and over'], get: c => c.den },
+    gdp: { title: 'GDP per person, US$', at: [1500, 5000, 15000, 30000, 60000], labels: ['Under 1,500', '1,500 to 5,000', '5,000 to 15,000', '15,000 to 30,000', '30,000 to 60,000', '60,000 and over'], get: c => c.pc }
+};
+const EU_LABELS = { euro: 'EU member, uses the euro', member: 'EU member, own currency', candidate: 'Candidate country', potential: 'Potential candidate', '': 'Other countries' };
+let T = THEMES[root.dataset.theme], layer = 'political';
+function fillOf(c) {
+    if (layer === 'political') return c.k < 0 ? T.ice : T.political[c.k];
+    if (layer === 'eu') return T.eu[c.eu];
+    const b = BINS[layer], v = b.get(c);
+    if (v == null) return T.none;
+    let i = 0; while (i < b.at.length && v >= b.at[i]) i++;
+    return T.ramp[i];
+}
+
+/* ---------- geometry: topology arcs are pre-projected (Equal Earth, y down after flipping) ---------- */
+const { scale: S, translate: TR } = WORLD.transform;
+const arcs = WORLD.arcs.map(a => {
+    const o = new Float64Array(a.length); let x = 0, y = 0;
+    for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i] = x * S[0] + TR[0]; o[i + 1] = -(y * S[1] + TR[1]); }
+    return o;
+});
+function thin(a, tol) {
+    const o = [a[0], a[1]]; let lx = a[0], ly = a[1]; const n = a.length;
+    for (let i = 2; i < n - 2; i += 2) if (Math.hypot(a[i] - lx, a[i + 1] - ly) >= tol) { o.push(lx = a[i], ly = a[i + 1]); }
+    o.push(a[n - 2], a[n - 1]); return o;
+}
+const bounds = pts => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < pts.length; i += 2) { a = Math.min(a, pts[i]); c = Math.max(c, pts[i]); b = Math.min(b, pts[i + 1]); d = Math.max(d, pts[i + 1]); } return [a, b, c, d]; };
+const trace = (path, pts, start) => { for (let i = 0; i < pts.length; i += 2) (i || !start) ? path.lineTo(pts[i], pts[i + 1]) : path.moveTo(pts[i], pts[i + 1]); };
+const users = new Uint8Array(arcs.length);
+for (const id in WORLD.geo) for (const poly of WORLD.geo[id]) for (const ring of poly) for (const r of ring) users[r < 0 ? ~r : r]++;
+
+function buildLevel(src, chunked) {
+    const shapes = new Map();
+    for (const id in WORLD.geo) {
+        const list = [];
+        for (const poly of WORLD.geo[id]) {
+            const path = new Path2D(); let box = null;
+            poly.forEach((ring, ri) => {
+                const pts = [];
+                for (const r of ring) { const a = src[r < 0 ? ~r : r]; if (r >= 0) for (const v of a) pts.push(v); else for (let i = a.length - 2; i >= 0; i -= 2) pts.push(a[i], a[i + 1]); }
+                if (!ri) box = bounds(pts);
+                trace(path, pts, true); path.closePath();
+            });
+            list.push({ path, box });
+        }
+        shapes.set(id, list);
+    }
+    // lines are stroked once per arc, so shared borders are never doubled
+    const lines = { coast: [], border: [] };
+    if (chunked) src.forEach((a, i) => { const p = new Path2D(); trace(p, a, true); lines[users[i] > 1 ? 'border' : 'coast'].push({ path: p, box: bounds(a) }); });
+    else { const all = { coast: new Path2D(), border: new Path2D() }; src.forEach((a, i) => trace(all[users[i] > 1 ? 'border' : 'coast'], a, true)); for (const k in all) lines[k].push({ path: all[k], box: [-1e9, -1e9, 1e9, 1e9] }); }
+    return { shapes, lines };
+}
+const FINE = buildLevel(arcs, true), COARSE = buildLevel(arcs.map(a => thin(a, 2.2)), false);
+const lakes = WORLD.lakes.map(l => { const p = new Path2D(), o = []; let x = 0, y = 0; for (let i = 0; i < l.length; i += 2) o.push((x += l[i]) / 50, (y += l[i + 1]) / 50); trace(p, o, true); p.closePath(); return { path: p, box: bounds(o) }; });
+
+function project(lonFromCentre, lat) {
+    const l = lonFromCentre * Math.PI / 180, M = Math.sqrt(3) / 2, t = Math.asin(M * Math.sin(lat * Math.PI / 180)), q = t * t, s = q * q * q;
+    return [1000 * l * Math.cos(t) / (M * (1.340264 - 0.243318 * q + s * (0.006251 + 0.034164 * q))), -1000 * t * (1.340264 - 0.081106 * q + s * (0.000893 + 0.003796 * q))];
+}
+const globe = new Path2D(), grid = new Path2D();
+{
+    const o = []; for (let a = -90; a <= 90; a += 2) o.push(...project(180, a)); for (let a = 90; a >= -90; a -= 2) o.push(...project(-180, a));
+    trace(globe, o, true); globe.closePath();
+    for (let lon = -180; lon < 180; lon += 30) { const g = []; for (let a = -90; a <= 90; a += 3) g.push(...project(lon - 11 < -180 ? lon + 349 : lon - 11, a)); trace(grid, g, true); }
+    for (let lat = -60; lat <= 60; lat += 30) trace(grid, [...project(-180, lat), ...project(180, lat)], true);
+}
+const WX = project(180, 0)[0], WY = -project(0, 90)[1];
+
+/* ---------- view ---------- */
+let W = 0, H = 0, dpr = 1, k = 1, tx = 0, ty = 0, minK = .1;
+const MAXK = 60, EUROPE = [-290, -1130, 330, -690];
+let hover = null, selected = null, raf = 0, anim = 0;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function clamp() {
+    k = Math.min(MAXK, Math.max(minK, k));
+    const cx = Math.max(-WX, Math.min(WX, (W / 2 - tx) / k)), cy = Math.max(-WY, Math.min(WY, (H / 2 - ty) / k));
+    tx = W / 2 - cx * k; ty = H / 2 - cy * k;
+    if (WX * 2 * k <= W) tx = W / 2;
+    if (WY * 2 * k <= H) ty = H / 2;
+}
+function redraw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+function zoomAt(f, x, y) { cancelAnimationFrame(anim); const n = Math.min(MAXK, Math.max(minK, k * f)); tx = x - (x - tx) * n / k; ty = y - (y - ty) * n / k; k = n; clamp(); redraw(); }
+function flyTo(k1, bx, by, ox, oy) {
+    cancelAnimationFrame(anim); hideTip();
+    k1 = Math.min(MAXK, Math.max(minK, k1));
+    const sx = ox == null ? W / 2 : ox, sy = oy == null ? H / 2 : oy, k0 = k, x0 = (sx - tx) / k, y0 = (sy - ty) / k;
+    const put = e => { const kk = k0 * Math.pow(k1 / k0, e), u = Math.abs(k1 - k0) < 1e-6 * k0 ? e : (1 / k0 - 1 / kk) / (1 / k0 - 1 / k1); k = kk; tx = sx - (x0 + (bx - x0) * u) * k; ty = sy - (y0 + (by - y0) * u) * k; clamp(); draw(); };
+    if (calm.matches) return put(1);
+    const t0 = performance.now();
+    (function step(now) { const p = Math.min(1, Math.max(0, (now - t0) / 650)); put(p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2); if (p < 1) anim = requestAnimationFrame(step); })(t0);
+}
+const fitBox = (b, pad) => Math.min((W - pad) / (b[2] - b[0]), (H - pad) / (b[3] - b[1]));
+const showEurope = () => flyTo(fitBox(EUROPE, 20), (EUROPE[0] + EUROPE[2]) / 2, (EUROPE[1] + EUROPE[3]) / 2);
+const showWorld = () => flyTo(minK, 0, 0);
+function focusCountry(c) {
+    const phone = matchMedia('(max-width: 760px)').matches, b = c.b;
+    const w = phone ? W : W - 380, h = phone ? H * .44 : H;
+    const z = Math.min(.55 * w / Math.max(4, b[2] - b[0]), .55 * h / Math.max(4, b[3] - b[1]), 26);
+    flyTo(z, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, w / 2, phone ? h / 2 + 25 : h / 2);
+}
+function resize() {
+    const r = stage.getBoundingClientRect(), first = !W, cx = first ? 0 : (W / 2 - tx) / k, cy = first ? 0 : (H / 2 - ty) / k;
+    W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    minK = Math.min((W - 16) / (2 * WX), (H - 16) / (2 * WY));
+    if (first) { // portrait screens open on Europe and its surroundings, others on the whole world
+        k = minK; if (H > W) { k = H * .62 / (2 * WY); tx = W / 2 - 60 * k; ty = H / 2 + 560 * k; } else { tx = W / 2; ty = H / 2; }
+    } else { tx = W / 2 - cx * k; ty = H / 2 - cy * k; }
+    clamp(); draw();
+}
+
+/* ---------- drawing ---------- */
+const isDot = c => Math.max(c.w[0], c.w[1]) * k < 7 && (c.ind || k > 1.6);
+const textW = new Map();
+function measure(font, s) { const key = font + s; let w = textW.get(key); if (w == null) { ctx.font = font; w = ctx.measureText(s).width; textW.set(key, w); } return w; }
+const byArea = countries.slice().sort((a, b) => b.w[0] * b.w[1] - a.w[0] * a.w[1]);
+function draw() {
+    const L = k > .75 ? FINE : COARSE, v = [-tx / k, -ty / k, (W - tx) / k, (H - ty) / k];
+    const vis = b => b[0] < v[2] && b[2] > v[0] && b[1] < v[3] && b[3] > v[1];
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = T.page; ctx.fillRect(0, 0, W, H);
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * tx, dpr * ty);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.fillStyle = T.sea; ctx.fill(globe);
+    ctx.lineWidth = 1 / k; ctx.strokeStyle = T.grid; ctx.stroke(grid);
+    for (const c of countries) { ctx.fillStyle = fillOf(c); for (const p of L.shapes.get(c.id)) if (vis(p.box)) ctx.fill(p.path, 'evenodd'); }
+    ctx.fillStyle = T.sea; for (const l of lakes) if (vis(l.box) && (l.box[2] - l.box[0]) * k > 2) ctx.fill(l.path);
+    const bw = Math.min(1.6, .55 + k * .28);
+    ctx.lineWidth = .6 / k; ctx.strokeStyle = T.coast; for (const a of L.lines.coast) if (vis(a.box)) ctx.stroke(a.path);
+    ctx.lineWidth = bw / k; ctx.strokeStyle = T.border; for (const a of L.lines.border) if (vis(a.box)) ctx.stroke(a.path);
+    const outline = layer === 'political' ? T.select : T.ink;
+    for (const c of [hover, selected]) if (c) {
+        ctx.strokeStyle = outline; ctx.lineWidth = (c === selected ? 2.6 : 1.8) / k;
+        for (const p of L.shapes.get(c.id)) if (vis(p.box)) ctx.stroke(p.path);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const X = x => x * k + tx, Y = y => y * k + ty, taken = [];
+    const free = b => !taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+    const inView = (x, y) => x > -60 && x < W + 60 && y > -20 && y < H + 20;
+    for (const c of byArea) if (isDot(c)) {
+        const x = X(c.l[0]), y = Y(c.l[1]); if (!inView(x, y)) continue;
+        const on = c === hover || c === selected, r = on ? 5 : k < .6 ? 2.6 : 3.6;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = fillOf(c); ctx.fill(); ctx.lineWidth = on ? 2 : 1; ctx.strokeStyle = on ? outline : T.coast; ctx.stroke();
+        taken.push([x - r, y - r, x + r, y + r]);
+    }
+    const text = (s, x, y, font, color, align) => { ctx.font = font; ctx.textAlign = align; ctx.lineWidth = 3; ctx.strokeStyle = T.halo; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.fillText(s, x, y); };
+    ctx.textBaseline = 'middle';
+    for (const c of byArea) {
+        const x = X(c.l[0]), y = Y(c.l[1]); if (!inView(x, y)) continue;
+        const pw = c.w[0] * k, ph = c.w[1] * k;
+        if (isDot(c)) {
+            if (k < (c.ind ? 1.7 : 3)) continue;
+            const f = '12px Arial, Helvetica, sans-serif', w = measure(f, c.n), b = [x + 6, y - 7, x + 10 + w, y + 7];
+            if (free(b)) { taken.push(b); text(c.n, x + 8, y, f, T.ink, 'left'); }
+            continue;
+        }
+        const size = Math.round(Math.max(11, Math.min(20, Math.sqrt(pw * ph) / 9))), f = (size > 12 ? 'bold ' : '') + size + 'px Arial, Helvetica, sans-serif';
+        // long names break into two lines when that is what fits
+        let lines = [c.n], w = measure(f, c.n);
+        if (w > pw * .8 && c.n.includes(' ')) { const m = c.n.length / 2; let best = -1; for (let i = 0; i < c.n.length; i++) if (c.n[i] === ' ' && (best < 0 || Math.abs(i - m) < Math.abs(best - m))) best = i; lines = [c.n.slice(0, best), c.n.slice(best + 1)]; w = Math.max(...lines.map(s => measure(f, s))); }
+        const h = lines.length * size * 1.1; if (w > pw * 1.02 || h > ph) continue;
+        const b = [x - w / 2 - 2, y - h / 2 - 1, x + w / 2 + 2, y + h / 2 + 1];
+        if (!free(b)) continue;
+        taken.push(b); lines.forEach((s, i) => text(s, x, y + (i - (lines.length - 1) / 2) * size * 1.1, f, T.ink, 'center'));
+    }
+    if (k > 1.5) for (const c of byArea) if (c.cx && !isDot(c) && c.w[0] * k > 45) {
+        const x = X(c.cx[1]), y = Y(c.cx[2]); if (!inView(x, y)) continue;
+        const f = '11px Arial, Helvetica, sans-serif', w = measure(f, c.cx[0]);
+        if (!free([x - 3, y - 3, x + 3, y + 3])) continue;
+        ctx.fillStyle = T.ink; ctx.strokeStyle = T.halo; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x - 2.5, y - 2.5, 5, 5); ctx.stroke(); ctx.fill(); taken.push([x - 3, y - 3, x + 3, y + 3]);
+        for (const [bx, by, al] of [[x + 6, y, 'left'], [x - 6, y, 'right'], [x, y - 11, 'center'], [x, y + 11, 'center']]) {
+            const l = al === 'left' ? bx : al === 'right' ? bx - w : bx - w / 2, b = [l, by - 6, l + w, by + 6];
+            if (free(b)) { taken.push(b); text(c.cx[0], bx, by, f, T.ink, al); break; }
+        }
+    }
+}
+
+/* ---------- picking ---------- */
+const probe = document.createElement('canvas').getContext('2d');
+function pick(x, y, reach) {
+    let best = null, bd = reach;
+    for (const c of countries) if (isDot(c)) { const d = Math.hypot(c.l[0] * k + tx - x, c.l[1] * k + ty - y); if (d < bd) { bd = d; best = c; } }
+    if (best) return best;
+    const bx = (x - tx) / k, by = (y - ty) / k;
+    for (const c of countries) for (const p of FINE.shapes.get(c.id)) if (bx >= p.box[0] && bx <= p.box[2] && by >= p.box[1] && by <= p.box[3] && probe.isPointInPath(p.path, bx, by, 'evenodd')) return c;
+    return null;
+}
+const tip = $('tip');
+function hideTip() { tip.hidden = true; if (hover) { hover = null; redraw(); } cv.classList.remove('over'); }
+function tipLine(c) {
+    if (layer === 'eu') return EU_LABELS[c.eu] === 'Other countries' ? 'Not an EU member or candidate' : EU_LABELS[c.eu];
+    if (layer === 'density') return c.den == null ? 'No data' : fmtDen(c.den) + ' people per km²';
+    if (layer === 'gdp') return c.pc == null ? 'No data' : usd(fmtInt(c.pc)) + ' per person';
+    return c.p == null ? c.st : 'Population ' + fmtInt(c.p);
+}
+function onHover(x, y) {
+    const c = pick(x, y, 9);
+    if (c !== hover) { hover = c; cv.classList.toggle('over', !!c); redraw(); if (c) tip.innerHTML = esc(c.n) + `<span>${esc(tipLine(c))}</span>`; }
+    tip.hidden = !c;
+    if (c) { const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${x + 16 + w > W ? x - w - 12 : x + 16}px, ${y + 18 + h > H ? y - h - 10 : y + 18}px)`; }
+}
+
+/* ---------- pointer and keyboard ---------- */
+const ptrs = new Map(); let moved = 0, pinch = 0;
+const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => { if (e.button) return; cancelAnimationFrame(anim); cv.setPointerCapture(e.pointerId); if (!ptrs.size) moved = 0; ptrs.set(e.pointerId, at(e)); pinch = 0; });
+cv.addEventListener('pointermove', e => {
+    const p = at(e), old = ptrs.get(e.pointerId);
+    if (!old) { if (e.pointerType !== 'touch') onHover(...p); return; }
+    if (ptrs.size === 1) {
+        moved += Math.hypot(p[0] - old[0], p[1] - old[1]);
+        if (moved > 5) { hideTip(); cv.classList.add('drag'); tx += p[0] - old[0]; ty += p[1] - old[1]; clamp(); redraw(); }
+        ptrs.set(e.pointerId, p);
+    } else {
+        ptrs.set(e.pointerId, p); moved = 99;
+        const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (pinch) { tx += m[0] - pinch[1][0]; ty += m[1] - pinch[1][1]; zoomAt(d / pinch[0], ...m); }
+        pinch = [d || 1, m];
+    }
+});
+function release(e) {
+    if (!ptrs.delete(e.pointerId)) return;
+    pinch = 0; cv.classList.remove('drag');
+    if (e.type === 'pointerup' && !ptrs.size && moved <= 5) { const c = pick(...at(e), e.pointerType === 'touch' ? 18 : 9); select(c); }
+}
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+cv.addEventListener('pointerleave', () => { if (!ptrs.size) hideTip(); });
+cv.addEventListener('dblclick', e => zoomAt(2, ...at(e)));
+cv.addEventListener('wheel', e => { e.preventDefault(); const u = e.deltaMode ? 30 : 1; zoomAt(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * u)) * (e.ctrlKey ? .01 : .0022)), ...at(e)); hideTip(); }, { passive: false });
+cv.addEventListener('keydown', e => {
+    const s = 80, m = { ArrowLeft: [s, 0], ArrowRight: [-s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
+    if (m) { cancelAnimationFrame(anim); tx += m[0]; ty += m[1]; clamp(); redraw(); }
+    else if (e.key === '+' || e.key === '=') zoomAt(1.5, W / 2, H / 2);
+    else if (e.key === '-') zoomAt(1 / 1.5, W / 2, H / 2);
+    else if (e.key === '0') showWorld();
+    else return;
+    e.preventDefault();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && selected && !document.querySelector('dialog[open]') && e.target !== q) select(null); });
+$('zin').onclick = () => flyTo(k * 1.8, (W / 2 - tx) / k, (H / 2 - ty) / k);
+$('zout').onclick = () => flyTo(k / 1.8, (W / 2 - tx) / k, (H / 2 - ty) / k);
+$('zeu').onclick = showEurope; $('zworld').onclick = showWorld;
+
+/* ---------- country panel ---------- */
+const panel = $('panel');
+function select(c, fly) {
+    selected = c; stage.classList.toggle('has-panel', !!c); panel.hidden = !c;
+    try { history.replaceState(null, '', c ? '#' + c.id : location.pathname + location.search); } catch (e) {}
+    redraw(); if (!c) return;
+    const eu = c.ey ? `EU member since ${c.ey}` + (c.eu === 'member' ? ', outside the euro area' : ', euro area') : c.eu === 'candidate' ? 'EU candidate country' : c.eu === 'potential' ? 'Potential EU candidate' : '';
+    const stat = (n, v, s) => `<div><dt>${n}</dt><dd>${v}${s && v !== 'No data' ? ` <small>${s}</small>` : ''}</dd></div>`;
+    const facts = [['Capital', c.cap], ['Region', c.reg], ['Languages', c.lang], ['Currency', c.cur], ['Local name', c.nat && c.nat !== c.n ? c.nat : ''], ['Status', c.st], ['Calling code', c.tel], ['Internet', c.tld]];
+    panel.innerHTML = `<header>${flag(c)}<div><h2>${esc(c.n)}</h2>${c.of && c.of !== c.n ? `<p>${esc(c.of)}</p>` : ''}</div><button type="button" class="close" aria-label="Close">×</button></header>`
+        + (eu ? `<div class="eu">${eu}</div>` : '')
+        + `<dl class="stats">${stat('Population', c.p === 0 ? '0' : fmtInt(c.p), c.py)}${stat('Area', fmtArea(c.a), 'km²')}${stat('Density', fmtDen(c.den), 'per km²')}${stat('GDP', usd(fmtBig(c.g)), c.gy)}${stat('GDP per person', usd(fmtInt(c.pc)), '')}${stat('Rank by area', c.rank ? c.rank : '–', c.rank ? 'of ' + ranked.length : '')}</dl>`
+        + `<dl class="facts">${facts.filter(f => f[1]).map(f => `<dt>${f[0]}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`
+        + (c.note ? `<p class="note">${esc(c.note)}</p>` : '');
+    panel.scrollTop = 0; panel.querySelector('.close').onclick = () => { select(null); cv.focus({ preventScroll: true }); };
+    if (fly) focusCountry(c);
+}
+const ranked = countries.filter(c => c.ind && c.a).sort((a, b) => b.a - a.a); ranked.forEach((c, i) => { c.rank = i + 1; });
+
+/* ---------- search ---------- */
+const q = $('q'), res = $('results'); let hits = [], cur = 0;
+const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+countries.forEach(c => { c.s = [c.n, c.nat, c.of, c.cap, c.id].map(norm); });
+function find() {
+    const t = norm(q.value.trim()); if (!t) { closeResults(); return; }
+    hits = countries.map(c => { let r = 9; c.s.forEach((s, i) => { if (s.startsWith(t)) r = Math.min(r, i * .1); else if (s.split(/[\s·,(]+/).some(w => w.startsWith(t))) r = Math.min(r, 1 + i * .1); else if (i < 2 && s.includes(t)) r = Math.min(r, 2); }); return [r, c]; })
+        .filter(h => h[0] < 9).sort((a, b) => a[0] - b[0] || (b[1].p || 0) - (a[1].p || 0)).slice(0, 8).map(h => h[1]);
+    cur = 0; paintResults();
+}
+function paintResults() {
+    res.innerHTML = hits.length ? hits.map((c, i) => `<li role="option" id="r${i}" data-i="${i}" aria-selected="${i === cur}">${flag(c)}${esc(c.n)}</li>`).join('') : '<li class="none">No match. Try another spelling.</li>';
+    res.hidden = false; q.setAttribute('aria-expanded', 'true');
+    if (hits.length) { q.setAttribute('aria-activedescendant', 'r' + cur); $('r' + cur).scrollIntoView({ block: 'nearest' }); } else q.removeAttribute('aria-activedescendant');
+}
+function closeResults() { res.hidden = true; hits = []; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); }
+function choose(c) { q.value = ''; closeResults(); q.blur(); select(c, true); }
+q.addEventListener('input', find); q.addEventListener('focus', find); q.addEventListener('blur', closeResults);
+q.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { q.value = ''; closeResults(); }
+    if (!hits.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { cur = (cur + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; paintResults(); e.preventDefault(); }
+    if (e.key === 'Enter') choose(hits[cur]);
+});
+res.addEventListener('pointerdown', e => e.preventDefault());
+res.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) choose(hits[li.dataset.i]); });
+
+/* ---------- table ---------- */
+const COLS = [['n', 'Name'], ['a', 'Area, km²', fmtArea], ['p', 'Population', fmtInt], ['den', 'Per km²', fmtDen], ['g', 'GDP, US$', fmtBig], ['pc', 'GDP per person, US$', fmtInt]];
+let sortBy = 'n', dir = 1;
+function paintTable() {
+    $('heads').innerHTML = COLS.map(([key, name]) => `<th scope="col" aria-sort="${key === sortBy ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-key="${key}">${name}${key === sortBy ? (dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('');
+    const rows = countries.slice().sort((a, b) => { const x = a[sortBy], y = b[sortBy]; if (x == null || y == null) return (x == null) - (y == null); return dir * (sortBy === 'n' ? x.localeCompare(y, 'en') : x - y); });
+    $('rows').innerHTML = rows.map(c => '<tr>' + COLS.map(([key, , f]) => key === 'n' ? `<td><button type="button" data-id="${c.id}">${flag(c)}${esc(c.n)}</button></td>` : `<td>${c[key] == null ? '–' : f(c[key])}</td>`).join('') + '</tr>').join('');
+}
+$('heads').onclick = e => { const b = e.target.closest('button'); if (!b) return; const key = b.dataset.key; if (key === sortBy) dir = -dir; else { sortBy = key; dir = key === 'n' ? 1 : -1; } paintTable(); $('heads').querySelector(`[data-key="${key}"]`).focus(); };
+$('rows').onclick = e => { const b = e.target.closest('button'); if (b) { $('list').close(); select(byId.get(b.dataset.id), true); } };
+$('openList').onclick = () => { paintTable(); $('list').showModal(); };
+$('openAbout').onclick = () => $('about').showModal();
+document.querySelectorAll('dialog').forEach(d => { d.querySelector('.x').onclick = () => d.close(); d.addEventListener('click', e => { if (e.target === d) d.close(); }); });
+
+/* ---------- layers and theme ---------- */
+function setLayer(l) {
+    layer = l;
+    document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', b.dataset.layer === l));
+    const g = $('legend'), row = (c, t) => `<div><i style="background:${c}"></i>${t}</div>`;
+    g.hidden = l === 'political';
+    if (l === 'eu') g.innerHTML = Object.keys(EU_LABELS).map(x => row(T.eu[x], EU_LABELS[x])).join('');
+    else if (BINS[l]) g.innerHTML = `<b>${BINS[l].title}</b>` + BINS[l].labels.map((x, i) => row(T.ramp[i], x)).join('') + row(T.none, 'No data');
+    hideTip(); redraw();
+}
+$('layers').onclick = e => { const b = e.target.closest('button'); if (b) setLayer(b.dataset.layer); };
+function setTheme(t) {
+    root.dataset.theme = t; T = THEMES[t];
+    $('theme').textContent = t === 'dark' ? 'Light' : 'Dark'; $('theme').setAttribute('aria-label', `Switch to ${t === 'dark' ? 'light' : 'dark'} theme`);
+    setLayer(layer);
+}
+$('theme').onclick = () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('world-map-theme', t); } catch (e) {} setTheme(t); };
+
+const fromHash = () => { const c = byId.get(location.hash.slice(1).toUpperCase()); if (c) select(c, true); };
+new ResizeObserver(resize).observe(stage); resize();
+setTheme(root.dataset.theme); fromHash(); addEventListener('hashchange', fromHash);
+})();
+</script>
+</body>
+</html>
