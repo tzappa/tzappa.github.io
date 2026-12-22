@@ -121,11 +121,11 @@
                                         <th rowspan="2">Age</th>
                                         <th rowspan="2" id="sexHeader" style="display: table-cell;">Sex</th>
                                         <th rowspan="2">Maximum Heart Rate (bpm)</th>
-                                        <th>Zone 1 (51-60%)</th>
-                                        <th>Zone 2 (61-70%)</th>
-                                        <th>Zone 3 (71-80%)</th>
-                                        <th>Zone 4 (81-90%)</th>
-                                        <th>Zone 5 (91-100%)</th>
+                                        <th>Zone 1 (50-60%)</th>
+                                        <th>Zone 2 (60-70%)</th>
+                                        <th>Zone 3 (70-80%)</th>
+                                        <th>Zone 4 (80-90%)</th>
+                                        <th>Zone 5 (90-100%)</th>
                                     </tr>
                                     <tr>
                                         <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;">Recovery/Easy</th>
@@ -185,30 +185,36 @@
             displayZones(zones, method);
         }
 
+        // Zone boundaries as fractions of max HR, or of heart rate reserve for Karvonen
+        const ZONES = [
+            { name: 'Zone 1 - Recovery', low: 0.50, high: 0.60, description: 'Active Recovery & Warm-up' },
+            { name: 'Zone 2 - Aerobic Base', low: 0.60, high: 0.70, description: 'Fat Burning & Endurance' },
+            { name: 'Zone 3 - Aerobic', low: 0.70, high: 0.80, description: 'Aerobic Capacity' },
+            { name: 'Zone 4 - Threshold', low: 0.80, high: 0.90, description: 'Lactate Threshold' },
+            { name: 'Zone 5 - VO2 Max', low: 0.90, high: 1.00, description: 'Neuromuscular Power' }
+        ];
+
         function calculateMHRZones(maxHR) {
-            return [
-                { name: 'Zone 1 - Recovery', min: Math.round(maxHR * 0.50), max: Math.round(maxHR * 0.60), description: 'Active Recovery & Warm-up' },
-                { name: 'Zone 2 - Aerobic Base', min: Math.round(maxHR * 0.60), max: Math.round(maxHR * 0.70), description: 'Fat Burning & Endurance' },
-                { name: 'Zone 3 - Aerobic', min: Math.round(maxHR * 0.70), max: Math.round(maxHR * 0.80), description: 'Aerobic Capacity' },
-                { name: 'Zone 4 - Threshold', min: Math.round(maxHR * 0.80), max: Math.round(maxHR * 0.90), description: 'Lactate Threshold' },
-                { name: 'Zone 5 - VO2 Max', min: Math.round(maxHR * 0.90), max: Math.round(maxHR * 1.00), description: 'Neuromuscular Power' }
-            ];
+            return ZONES.map(zone => ({
+                ...zone,
+                min: Math.round(maxHR * zone.low),
+                max: Math.round(maxHR * zone.high)
+            }));
         }
 
         function calculateKarvonenZones(maxHR, restHR) {
             const heartRateReserve = maxHR - restHR;
-            return [
-                { name: 'Zone 1 - Recovery', min: Math.round(restHR + (heartRateReserve * 0.50)), max: Math.round(restHR + (heartRateReserve * 0.60)), description: 'Active Recovery & Warm-up' },
-                { name: 'Zone 2 - Aerobic Base', min: Math.round(restHR + (heartRateReserve * 0.60)), max: Math.round(restHR + (heartRateReserve * 0.70)), description: 'Fat Burning & Endurance' },
-                { name: 'Zone 3 - Aerobic', min: Math.round(restHR + (heartRateReserve * 0.70)), max: Math.round(restHR + (heartRateReserve * 0.80)), description: 'Aerobic Capacity' },
-                { name: 'Zone 4 - Threshold', min: Math.round(restHR + (heartRateReserve * 0.80)), max: Math.round(restHR + (heartRateReserve * 0.90)), description: 'Lactate Threshold' },
-                { name: 'Zone 5 - VO2 Max', min: Math.round(restHR + (heartRateReserve * 0.90)), max: Math.round(restHR + (heartRateReserve * 1.00)), description: 'Neuromuscular Power' }
-            ];
+            return ZONES.map(zone => ({
+                ...zone,
+                min: Math.round(restHR + (heartRateReserve * zone.low)),
+                max: Math.round(restHR + (heartRateReserve * zone.high))
+            }));
         }
 
         function displayZones(zones, method) {
             const zonesContent = document.getElementById('zonesContent');
             const methodText = method === 'mhr' ? 'Max Heart Rate Method' : 'Karvonen Method (MHR - RHR)';
+            const percentBase = method === 'mhr' ? 'Max HR' : 'Heart Rate Reserve';
             
             let html = `<div style="margin-bottom: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border-radius: 6px; border-left: 3px solid #3b82f6;">
                 <strong>Calculation Method:</strong> ${methodText}
@@ -231,7 +237,7 @@
                         <div style="font-weight: 600; color: ${color.text}; margin-bottom: 0.5rem;">${zone.name}</div>
                         <div style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.25rem;">${zone.min} - ${zone.max} bpm</div>
                         <div style="font-size: 0.9rem; color: #d1d5db; margin-bottom: 0.5rem;">${zone.description}</div>
-                        <div style="font-size: 0.8rem; color: #9ca3af;">${Math.round((zone.min / (method === 'mhr' ? document.getElementById('maxHR').value : document.getElementById('karvonenMaxHR').value)) * 100)}% - ${Math.round((zone.max / (method === 'mhr' ? document.getElementById('maxHR').value : document.getElementById('karvonenMaxHR').value)) * 100)}% of Max HR</div>
+                        <div style="font-size: 0.8rem; color: #9ca3af;">${Math.round(zone.low * 100)}% - ${Math.round(zone.high * 100)}% of ${percentBase}</div>
                     </div>
                 `;
             });
@@ -362,6 +368,12 @@
             }
         }
 
+        function zoneCells(maxHR) {
+            return calculateMHRZones(maxHR)
+                .map((zone, index) => `<td class="zone${index + 1}">${zone.min} - ${zone.max}</td>`)
+                .join('');
+        }
+
         function populateTable() {
             const tableBody = document.getElementById('heartRateTable');
             const sexHeader = document.getElementById('sexHeader');
@@ -387,41 +399,13 @@
                     const roundedMaleMaxHR = Math.round(maleMaxHR);
                     const roundedFemaleMaxHR = Math.round(femaleMaxHR);
                     
-                    // Calculate heart rate zones for male
-                    const maleZone1Min = Math.round(roundedMaleMaxHR * 0.51);
-                    const maleZone1Max = Math.round(roundedMaleMaxHR * 0.60);
-                    const maleZone2Min = Math.round(roundedMaleMaxHR * 0.61);
-                    const maleZone2Max = Math.round(roundedMaleMaxHR * 0.70);
-                    const maleZone3Min = Math.round(roundedMaleMaxHR * 0.71);
-                    const maleZone3Max = Math.round(roundedMaleMaxHR * 0.80);
-                    const maleZone4Min = Math.round(roundedMaleMaxHR * 0.81);
-                    const maleZone4Max = Math.round(roundedMaleMaxHR * 0.90);
-                    const maleZone5Min = Math.round(roundedMaleMaxHR * 0.91);
-                    const maleZone5Max = Math.round(roundedMaleMaxHR * 1.00);
-
-                    // Calculate heart rate zones for female
-                    const femaleZone1Min = Math.round(roundedFemaleMaxHR * 0.51);
-                    const femaleZone1Max = Math.round(roundedFemaleMaxHR * 0.60);
-                    const femaleZone2Min = Math.round(roundedFemaleMaxHR * 0.61);
-                    const femaleZone2Max = Math.round(roundedFemaleMaxHR * 0.70);
-                    const femaleZone3Min = Math.round(roundedFemaleMaxHR * 0.71);
-                    const femaleZone3Max = Math.round(roundedFemaleMaxHR * 0.80);
-                    const femaleZone4Min = Math.round(roundedFemaleMaxHR * 0.81);
-                    const femaleZone4Max = Math.round(roundedFemaleMaxHR * 0.90);
-                    const femaleZone5Min = Math.round(roundedFemaleMaxHR * 0.91);
-                    const femaleZone5Max = Math.round(roundedFemaleMaxHR * 1.00);
-
                     // Create male row
                     const maleRow = document.createElement('tr');
                     maleRow.innerHTML = `
                         <td style="font-weight: 500;">${age}</td>
                         <td style="font-weight: 500; color: #3b82f6;">Male</td>
                         <td style="color: #f25050; font-weight: 600;">${roundedMaleMaxHR}</td>
-                        <td class="zone1">${maleZone1Min} - ${maleZone1Max}</td>
-                        <td class="zone2">${maleZone2Min} - ${maleZone2Max}</td>
-                        <td class="zone3">${maleZone3Min} - ${maleZone3Max}</td>
-                        <td class="zone4">${maleZone4Min} - ${maleZone4Max}</td>
-                        <td class="zone5">${maleZone5Min} - ${maleZone5Max}</td>
+                        ${zoneCells(roundedMaleMaxHR)}
                     `;
                     tableBody.appendChild(maleRow);
 
@@ -431,11 +415,7 @@
                         <td style="font-weight: 500;">${age}</td>
                         <td style="font-weight: 500; color: #ec4899;">Female</td>
                         <td style="color: #f25050; font-weight: 600;">${roundedFemaleMaxHR}</td>
-                        <td class="zone1">${femaleZone1Min} - ${femaleZone1Max}</td>
-                        <td class="zone2">${femaleZone2Min} - ${femaleZone2Max}</td>
-                        <td class="zone3">${femaleZone3Min} - ${femaleZone3Max}</td>
-                        <td class="zone4">${femaleZone4Min} - ${femaleZone4Max}</td>
-                        <td class="zone5">${femaleZone5Min} - ${femaleZone5Max}</td>
+                        ${zoneCells(roundedFemaleMaxHR)}
                     `;
                     tableBody.appendChild(femaleRow);
                 } else {
@@ -443,28 +423,12 @@
                     const maxHR = calculateMaxHeartRate(age, '', formula);
                     const roundedMaxHR = Math.round(maxHR);
                     
-                    // Calculate heart rate zones
-                    const zone1Min = Math.round(roundedMaxHR * 0.51);
-                    const zone1Max = Math.round(roundedMaxHR * 0.60);
-                    const zone2Min = Math.round(roundedMaxHR * 0.61);
-                    const zone2Max = Math.round(roundedMaxHR * 0.70);
-                    const zone3Min = Math.round(roundedMaxHR * 0.71);
-                    const zone3Max = Math.round(roundedMaxHR * 0.80);
-                    const zone4Min = Math.round(roundedMaxHR * 0.81);
-                    const zone4Max = Math.round(roundedMaxHR * 0.90);
-                    const zone5Min = Math.round(roundedMaxHR * 0.91);
-                    const zone5Max = Math.round(roundedMaxHR * 1.00);
-
                     // Create single row
                     const row = document.createElement('tr');
                     row.innerHTML = `
                         <td style="font-weight: 500;">${age}</td>
                         <td style="color: #f25050; font-weight: 600;">${roundedMaxHR}</td>
-                        <td class="zone1">${zone1Min} - ${zone1Max}</td>
-                        <td class="zone2">${zone2Min} - ${zone2Max}</td>
-                        <td class="zone3">${zone3Min} - ${zone3Max}</td>
-                        <td class="zone4">${zone4Min} - ${zone4Max}</td>
-                        <td class="zone5">${zone5Min} - ${zone5Max}</td>
+                        ${zoneCells(roundedMaxHR)}
                     `;
                     tableBody.appendChild(row);
                 }
