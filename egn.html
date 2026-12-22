@@ -5,7 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ЕГН четец</title>
     <link rel="stylesheet" href="running-time-table.css">
+    <script>
+    // language: address, then the last choice (shared with the maps), then the browser
+    (function () {
+        var l = new URLSearchParams(location.search).get('lang');
+        try { l = l || localStorage.getItem('world-map-lang'); } catch (e) {}
+        if (l !== 'bg' && l !== 'en') l = /^bg/i.test(navigator.language) ? 'bg' : 'en';
+        document.documentElement.lang = l;
+    })();
+    </script>
     <style>
+        .egn-lang { text-align: right; margin-bottom: 0.5rem; }
+        .egn-lang a {
+            display: inline-block;
+            min-width: 2.75rem;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 0.5rem;
+            color: inherit;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+        }
+        .egn-lang a:hover { background-color: rgba(255, 255, 255, 0.08); }
         .egn-input {
             padding: 0.75rem;
             font-size: 1.75rem;
@@ -72,31 +94,32 @@
     <main class="calculator-container">
         <div class="content-wrapper">
             <header>
-                <h1 class="main-title">ЕГН четец</h1>
+                <div class="egn-lang"><a id="lang" href="?lang=en" lang="en" hreflang="en" title="English" aria-label="English">EN</a></div>
+                <h1 class="main-title" data-en="EGN Reader">ЕГН четец</h1>
             </header>
 
             <div class="calculator-layout">
                 <section class="calculator-form-section">
                     <article class="card">
-                        <h2 class="section-title">Проверка на ЕГН</h2>
+                        <h2 class="section-title" data-en="Check an EGN">Проверка на ЕГН</h2>
                         <div class="form-container">
                             <div class="form-group">
-                                <label for="egn">Въведете 10-цифрено ЕГН</label>
+                                <label for="egn" data-en="Enter a 10-digit EGN (Bulgarian personal number)">Въведете 10-цифрено ЕГН</label>
                                 <input id="egn" class="form-control egn-input" type="text" inputmode="numeric"
                                        autocomplete="off" maxlength="10" placeholder="0000000000">
                             </div>
                             <div id="status" class="egn-status hint">Въведете ЕГН, за да го проверите.</div>
                             <div id="output"></div>
-                            <p class="egn-note">Проверява се само структурата – дата на раждане и контролна цифра. Това не е справка в регистър и не доказва, че номерът е издаден или на кого принадлежи. Проверката се извършва изцяло във вашия браузър – номерът не се изпраща и не се записва никъде.</p>
+                            <p class="egn-note" data-en="Only the structure is checked: the date of birth and the check digit. This is not a registry lookup and does not prove that the number was issued or who it belongs to. The check runs entirely in your browser; the number is not sent or stored anywhere.">Проверява се само структурата – дата на раждане и контролна цифра. Това не е справка в регистър и не доказва, че номерът е издаден или на кого принадлежи. Проверката се извършва изцяло във вашия браузър – номерът не се изпраща и не се записва никъде.</p>
                         </div>
                     </article>
                 </section>
 
                 <section class="calculator-form-section">
                     <article class="card">
-                        <h2 class="section-title">Област на раждане</h2>
+                        <h2 class="section-title" data-en="Province of birth">Област на раждане</h2>
 <!-- Map generated from Natural Earth 10m admin-1 data (public domain). data-max is the upper bound of the region's EGN range. -->
-<svg class="egn-map" viewBox="0 0 1000 654" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Карта на областите">
+<svg id="map" class="egn-map" viewBox="0 0 1000 654" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Карта на областите">
 <path data-max="43" d="M94.7 628.2L98.4 625.2L99 621.2L98.2 616.6L97.9 612L98.4 610.7L100.2 608.4L100.6 607.4L100.4 606.1L99.5 603.9L99.3 602.9L98.9 587.8L98.8 584.5L99.6 580.9L99.7 579.6L99.3 578.2L97.8 575.7L97.3 574.5L97 571.6L97.2 568.5L97.7 565.6L98.4 563.1L99.2 562.3L101.7 561.6L102.6 561L103.1 560L104.1 556.8L105.5 554.5L107.6 551.1L109.3 546.1L109.2 541L106.4 536.5L104.7 535.6L101 535.4L99.2 534.7L98.3 533.1L94.9 524.9L93.2 517.6L92.2 515L91.4 514.1L89.6 513.1L89.1 512.6L88.9 512.4L88.5 510.7L88.6 507.5L88.3 506L86.6 501.1L85.5 496.1L85.2 490.9L84.8 488.6L83.6 486.3L83.5 486.3L83.4 483.4L83.3 483.3L85.4 480.6L88.1 477.7L91.5 478.3L92.7 474L97.3 466.3L101.3 466.1L104 470.1L108.6 469.8L113.3 471.5L117.4 474.4L122.4 473.9L127.3 472.4L131.7 469.2L139.6 465.1L143 465L146.1 465.4L149.1 464.8L169.2 471.4L178.2 469.8L186.1 463.5L194.6 466.7L199.9 460.2L203 452.3L208.9 451.5L213.1 449.8L218.5 448.9L221.6 450.3L224.5 448.8L226.2 446.4L228.8 446.6L230.3 450.7L233.4 453.2L236.1 456.2L237.2 460.6L236.7 464.1L234.8 466.6L234.8 471.3L237.9 475.1L233.3 480.4L229.3 490L229.5 494.3L228.7 497.9L230.6 501.7L233 505.2L233.9 514.9L238.1 522.9L242 525.4L245.4 529L248.2 529.7L251.4 528.8L253.3 531.4L254.9 534.7L273 547.4L274.9 551.1L277.8 552.6L280.1 553.7L281.6 556.5L285.8 559.4L282.7 563.3L278.7 566L297.6 582.4L297.7 582.5L297.4 582.6L295.1 584.7L294.5 586.1L293.8 589.5L293.3 590.3L292.1 590.2L291.4 589.3L290.7 588L289.5 587L284.8 585.6L278.5 585L273.8 587.2L274.2 594.1L274.6 598.9L274.6 600.8L273.6 602.4L271.8 603.3L269.9 602.9L266.4 600.5L265.9 602.1L265.1 602.6L264.2 602.8L263.4 603.4L260.7 606.1L258.4 606.2L250.9 600.6L249.6 600.5L245.4 604.5L242.8 605.8L239.5 606.7L236.2 607.1L233.4 606.9L231 608.1L227.4 614.2L224.8 614.9L219.6 613.7L214.4 613.7L211.3 614.9L207.3 619L206.9 619.3L204.9 620.6L199.6 620.4L189.1 614.8L173.5 614.4L170.5 615.4L165.7 619L162.9 620.6L159.5 621L157.8 619.4L156.4 616.9L153.4 614.7L150.6 614.9L146.9 616.6L143.4 618.9L141.1 621.1L140.5 622.8L140.3 626.7L139.4 628.8L138 630.3L136.3 631.3L132.7 632.4L126.1 633.2Z"></path>
 <path data-max="93" d="M828.4 506.2L826.3 504.7L822.6 499.3L820.2 497.2L808.5 490.6L804.7 487.2L801.2 483L794.5 472.5L790.2 468.1L785.2 465.1L779.6 463.7L776.1 464.2L774.1 465.9L770.6 470.7L770.2 471.5L770.1 472.3L769.4 472.6L765.5 471.5L762 471.4L760.2 471.5L757.8 469.5L755.1 468L752.2 467L749.4 467L749.3 464.7L750.5 456.8L747.2 450.9L745 445.1L746.5 438.8L748.2 434.4L747.6 430.6L747.6 425.6L749.8 421.9L755 418.8L756 412.1L753 406.1L748.2 403.1L743.3 403L738.6 401.3L736.9 397.7L735.6 393.8L721.2 383.1L721.1 378.8L717.7 376.8L711.5 369L710.1 367L709.8 364.3L708.7 361.4L706.6 359.5L704.7 354L703.4 348L697.4 336.2L688.1 334.7L682.8 337.4L677.3 339.1L673.5 337.1L669.6 334.6L664.6 332.9L662.4 327.3L666.4 323.7L671.3 321.9L675 318.6L674.2 313.2L674.9 309.2L677.2 306.1L675.4 300.5L673.1 294.7L674.6 289.8L674.1 285.5L685.6 282.6L687.2 285.9L687.1 290.7L692.6 293.1L698.8 291.9L704.2 288.9L707.6 282.3L710.3 280.5L713.4 280.7L722.4 280L727.4 283.3L732.6 282.3L738.9 282L745.6 284.5L753.3 282.4L760.7 279.1L769.9 277.1L779.3 271.6L787 274.1L793.2 280.2L798.2 288.2L801.6 289.4L805.3 289.8L812.5 294.2L820.3 295.9L834.3 292.4L840.2 288.6L844.5 290L848.6 292.4L852.4 296L855.8 300.4L859.9 303.4L864.3 305.7L868.9 307.5L873.6 306.5L877 303.5L880.8 301.9L881.9 301.8L881.9 305.4L883.2 310L884 315.7L884 326L883.6 330.1L883.3 331.6L875.1 332L866.6 330.6L859.6 330.4L858 330.7L856.8 332L855.8 335L855.3 337.3L855.5 339.3L856.6 341L859.1 342.2L854.8 343L847.9 346L844.3 346.7L841.4 349.2L841.8 354.8L843.5 360.8L844.9 364.5L842.3 363.2L827.6 362.9L822.9 365.5L820.9 370L819.7 375.3L817.9 380.7L815.1 379.2L813.6 381.3L813.7 384.5L815.6 386.6L815.1 388.1L814.9 389.2L815.6 392.5L816.1 390.8L816.3 390.6L816.2 390.5L815.6 389.6L816.8 385.2L821.7 390.5L823.3 391L825.3 389.1L826.5 386.6L828.1 385.6L830.9 388.2L832.3 385.9L833.7 386.2L835 387.5L836.2 388.2L838.5 387.5L840 386.5L841.6 385.9L843.8 386.6L843.7 387.7L843.6 387.9L843.2 387.8L842.7 388.2L843.7 391.9L845.2 394.6L847.7 395.1L851.5 392.5L851.8 394.5L852.6 395.6L854 395.8L855.8 395.4L855.8 397L854.9 397.3L852.5 398.5L853.6 400.6L854.3 401.1L855.8 401.4L854.3 403.6L854.1 406.5L855.1 409.5L856.9 411.7L859.2 412.7L861 412.5L863 411.9L865.5 411.7L865.5 413.1L864.6 414.3L864.6 415.5L865.3 416.6L866.7 417.8L862.8 421.1L860.9 425.1L861.6 429.1L865.5 432.4L864.8 432.9L864.8 433.2L864.5 434L870.2 437.7L871.1 439.1L871.8 440.7L873.6 442.8L875.8 444.7L877.5 445.8L877.2 446.5L876.8 448.2L876.5 448.8L881.2 451.6L882.4 453.1L885.1 459L893.6 464.5L894.7 466.6L896 468.6L898.2 469.3L897.6 471.7L898.3 473.7L899.8 475.4L901.4 476.7L901.5 477.8L901.3 478.1L900.9 478.1L900.4 478.3L902.2 480.3L903.4 483.1L903.6 486.1L902.5 488.6L903 490.8L897.3 489.5L894.9 488.7L887.2 489.6L885 489L880.8 486.9L876.9 485.9L875.5 485.8L872.4 486.3L871.8 486L871.2 485.9L870.5 486L869.9 486.3L869.4 488.5L869.4 491.4L869.1 493.5L871.5 495.1L871.1 496.4L869.1 497.2L867 497.2L864.9 496.5L856.6 491.9L850.7 491.7L838.4 494.9L838 497.1L837.5 498.1L836.6 498.1L835.4 497.2L834.1 498.9L832.5 500L829.1 501.2L829.3 501.7L829.8 502.1L830.3 502.3L830.7 502.6L830.2 503.1L829.2 503.6L828.8 504.1L831 505.1Z"></path>
 <path data-max="139" d="M914.1 192.4L905.3 215.4L903.1 218.9L900.4 220.9L889.6 223.8L887.8 225.1L886.7 225.4L885.1 225.4L885.1 226.9L890.6 231L891.7 232.7L891.5 235.2L888.5 244.6L886.3 255L885.2 257L883.8 258.5L882.5 260L881.9 262.4L882.2 267.2L884.6 277.1L885.1 281.5L884.2 296.1L885.1 299.4L881.9 301.8L880.8 301.9L877 303.5L873.6 306.5L868.9 307.5L864.3 305.7L859.9 303.4L855.8 300.4L852.4 296L848.6 292.4L844.5 290L840.2 288.6L834.3 292.4L820.3 295.9L812.5 294.2L805.3 289.8L801.6 289.4L798.2 288.2L793.2 280.2L787 274.1L779.3 271.6L769.9 277.1L760.7 279.1L756.6 274.2L754.3 268.9L758 266L767.5 260.7L775 258.9L774.1 253.6L766.9 251.1L771.3 247.5L767.6 243.2L770.2 238.6L775.4 235.7L775.5 230.6L770.2 228.5L766.1 224.4L766.7 219.1L770.2 216.5L775.8 215.9L781.3 214.6L781.5 210.4L781.5 204.9L785.9 203.3L789.8 200.2L787.6 196.5L784.9 192.8L784.7 187.3L786.2 183.3L789.4 179.7L795 171.5L793 168.6L791.1 166.9L793 164.3L794.8 159.4L787 156.9L795.5 149.5L808.2 145.8L814.5 147.7L819.2 154.3L820.3 159.5L824.2 161.4L825.9 160.4L827.2 159.1L830.4 158.6L833.4 157.2L835.1 153L837.5 152.1L843 159.9L849.3 165.7L855.2 166.9L859.3 170.5L862.2 175.9L870 185.4L879.4 190.2L882.6 189.1L885.2 186.2L889.9 184L894.9 184.3L899.2 188.7L902.5 192.9L908.1 192.9L913.6 192.2Z"></path>
@@ -130,7 +153,7 @@
                     </article>
                 </section>
 
-                <p style="text-align: center;"><a class="back-link" href="index.html">&larr; Към началото</a></p>
+                <p style="text-align: center;"><a class="back-link" href="index.html" data-en="← Home">&larr; Към началото</a></p>
             </div>
         </div>
     </main>
@@ -139,24 +162,34 @@
 (function () {
     'use strict';
 
+    var BG = document.documentElement.lang === 'bg';
+    function t(bg, en) { return BG ? bg : en; }
+
     // Тегла за изчисляване на контролната (10-та) цифра.
     var WEIGHTS = [2, 4, 8, 5, 10, 9, 7, 3, 6];
 
-    // Области според цифри 7-9: [последен номер за областта, име].
+    // Области според цифри 7-9: [последен номер за областта, име, име на английски].
     var REGIONS = [
-        [43, 'Благоевград'], [93, 'Бургас'], [139, 'Варна'], [169, 'Велико Търново'],
-        [183, 'Видин'], [217, 'Враца'], [233, 'Габрово'], [281, 'Кърджали'],
-        [301, 'Кюстендил'], [319, 'Ловеч'], [341, 'Монтана'], [377, 'Пазарджик'],
-        [395, 'Перник'], [435, 'Плевен'], [501, 'Пловдив'], [527, 'Разград'],
-        [555, 'Русе'], [575, 'Силистра'], [601, 'Сливен'], [623, 'Смолян'],
-        [721, 'София - град'], [751, 'София - окръг'], [789, 'Стара Загора'],
-        [821, 'Добрич (Толбухин)'], [843, 'Търговище'], [871, 'Хасково'], [903, 'Шумен'],
-        [925, 'Ямбол'], [999, 'Друг/Неизвестен']
+        [43, 'Благоевград', 'Blagoevgrad'], [93, 'Бургас', 'Burgas'], [139, 'Варна', 'Varna'],
+        [169, 'Велико Търново', 'Veliko Tarnovo'], [183, 'Видин', 'Vidin'], [217, 'Враца', 'Vratsa'],
+        [233, 'Габрово', 'Gabrovo'], [281, 'Кърджали', 'Kardzhali'], [301, 'Кюстендил', 'Kyustendil'],
+        [319, 'Ловеч', 'Lovech'], [341, 'Монтана', 'Montana'], [377, 'Пазарджик', 'Pazardzhik'],
+        [395, 'Перник', 'Pernik'], [435, 'Плевен', 'Pleven'], [501, 'Пловдив', 'Plovdiv'],
+        [527, 'Разград', 'Razgrad'], [555, 'Русе', 'Ruse'], [575, 'Силистра', 'Silistra'],
+        [601, 'Сливен', 'Sliven'], [623, 'Смолян', 'Smolyan'], [721, 'София - град', 'Sofia (capital)'],
+        [751, 'София - окръг', 'Sofia Province'], [789, 'Стара Загора', 'Stara Zagora'], [821, 'Добрич (Толбухин)', 'Dobrich (Tolbuhin)'],
+        [843, 'Търговище', 'Targovishte'], [871, 'Хасково', 'Haskovo'], [903, 'Шумен', 'Shumen'],
+        [925, 'Ямбол', 'Yambol'], [999, 'Друг/Неизвестен', 'Other/Unknown']
     ];
 
     var WEEKDAYS = ['неделя', 'понеделник', 'вторник', 'сряда', 'четвъртък', 'петък', 'събота'];
     var MONTHS = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август',
                   'септември', 'октомври', 'ноември', 'декември'];
+    var WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+                     'September', 'October', 'November', 'December'];
+
+    function regionName(region) { return t(region[1], region[2]); }
 
     function checkDigit(egn) {
         var sum = 0;
@@ -168,7 +201,7 @@
     function findRegion(code) {
         var start = 0;
         for (var i = 0; i < REGIONS.length; i++) {
-            if (code <= REGIONS[i][0]) return { name: REGIONS[i][1], start: start, to: REGIONS[i][0] };
+            if (code <= REGIONS[i][0]) return { name: regionName(REGIONS[i]), start: start, to: REGIONS[i][0] };
             start = REGIONS[i][0] + 1;
         }
         return null;
@@ -189,7 +222,7 @@
     function parseEgn(egn, today) {
         var r = { valid: false, errors: [] };
         if (!/^\d{10}$/.test(egn)) {
-            r.errors.push('ЕГН трябва да съдържа точно 10 цифри.');
+            r.errors.push(t('ЕГН трябва да съдържа точно 10 цифри.', 'An EGN must have exactly 10 digits.'));
             return r;
         }
 
@@ -210,10 +243,12 @@
                 if (d > today) r.future = true;
                 else r.age = ageOn(d, today);
             } else {
-                r.errors.push('Невалидна дата на раждане: ' + pad(dd) + '.' + pad(month) + '.' + year + ' не съществува.');
+                r.errors.push(t(
+                    'Невалидна дата на раждане: ' + pad(dd) + '.' + pad(month) + '.' + year + ' не съществува.',
+                    'Invalid date of birth: ' + dd + ' ' + MONTHS_EN[month - 1] + ' ' + year + ' does not exist.'));
             }
         } else {
-            r.errors.push('Невалиден месец (' + pad(mm) + ').');
+            r.errors.push(t('Невалиден месец (', 'Invalid month (') + pad(mm) + ').');
         }
 
         // Цифри 7-9: област и пореден номер; 9-та цифра определя пола (четна – мъж).
@@ -229,7 +264,9 @@
         r.expectedCheck = checkDigit(egn);
         r.checkOk = r.expectedCheck === Number(egn[9]);
         if (!r.checkOk) {
-            r.errors.push('Грешна контролна цифра: очаква се ' + r.expectedCheck + ', а е ' + egn[9] + '.');
+            r.errors.push(t(
+                'Грешна контролна цифра: очаква се ' + r.expectedCheck + ', а е ' + egn[9] + '.',
+                'Wrong check digit: expected ' + r.expectedCheck + ', found ' + egn[9] + '.'));
         }
 
         r.valid = r.errors.length === 0;
@@ -255,7 +292,20 @@
         table.appendChild(tr);
     }
 
-    function yearsWord(n) { return n === 1 ? 'година' : 'години'; }
+    function ageText(n) {
+        return n + ' ' + (n === 1 ? t('година', 'year') : t('години', 'years'));
+    }
+
+    function digitsLeft(n) {
+        return n === 1 ? t('Остава още 1 цифра.', '1 more digit to go.')
+            : t('Остават още ' + n + ' цифри.', n + ' more digits to go.');
+    }
+
+    // 1st, 2nd, 3rd, 4th, 11th, 21st...
+    function ordinal(n) {
+        var teen = n % 100 >= 11 && n % 100 <= 13;
+        return n + (teen ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+    }
 
     // ---- Карта ---------------------------------------------------------------
     var mapInfo = document.getElementById('map-info');
@@ -265,7 +315,7 @@
     function regionRange(to) {
         var start = 0;
         for (var i = 0; i < REGIONS.length; i++) {
-            if (REGIONS[i][0] === to) return { name: REGIONS[i][1], from: start, to: to };
+            if (REGIONS[i][0] === to) return { name: regionName(REGIONS[i]), from: start, to: to };
             start = REGIONS[i][0] + 1;
         }
         return null;
@@ -273,15 +323,16 @@
     function pad3(n) { return ('00' + n).slice(-3); }
     function setInfo(text) { mapInfo.textContent = text || '\u00a0'; }
 
-    mapPaths.forEach(function (path) {
+    function mapLabel(path) {
         var reg = regionRange(Number(path.getAttribute('data-max')));
-        var label = reg.name + ' (' + pad3(reg.from) + '–' + pad3(reg.to) + ')';
-        var title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-        title.textContent = label;
-        path.appendChild(title);
+        return reg.name + ' (' + pad3(reg.from) + '–' + pad3(reg.to) + ')';
+    }
+
+    mapPaths.forEach(function (path) {
+        path.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'title'));
         // Показва областта под курсора (или докосната); после връща проверената.
-        path.addEventListener('pointerenter', function () { setInfo(label); });
-        path.addEventListener('pointerdown', function () { setInfo(label); });
+        path.addEventListener('pointerenter', function () { setInfo(mapLabel(path)); });
+        path.addEventListener('pointerdown', function () { setInfo(mapLabel(path)); });
         path.addEventListener('pointerleave', function () { setInfo(mapDefault); });
     });
 
@@ -303,15 +354,15 @@
         if (egn.length < 10) {
             statusEl.className = 'egn-status hint';
             statusEl.textContent = egn.length === 0
-                ? 'Въведете ЕГН, за да го проверите.'
-                : 'Остават още ' + (10 - egn.length) + ' цифри.';
+                ? t('Въведете ЕГН, за да го проверите.', 'Enter an EGN to check it.')
+                : digitsLeft(10 - egn.length);
             return;
         }
 
         var r = parseEgn(egn, new Date());
         input.classList.add(r.valid ? 'valid' : 'invalid');
         statusEl.className = 'egn-status ' + (r.valid ? 'valid' : 'invalid');
-        statusEl.textContent = r.valid ? '✔ Валидно ЕГН' : '✘ Невалидно ЕГН';
+        statusEl.textContent = r.valid ? t('✔ Валидно ЕГН', '✔ Valid EGN') : t('✘ Невалидно ЕГН', '✘ Invalid EGN');
 
         if (r.region) showRegion(r.regionTo, r.region);
 
@@ -329,7 +380,9 @@
         }
         output.appendChild(digits);
         var legend = el('div', 'egn-legend');
-        [['d-date', 'дата на раждане'], ['d-region', 'област, номер и пол'], ['d-check', 'контролна цифра']]
+        [['d-date', t('дата на раждане', 'date of birth')],
+         ['d-region', t('област, номер и пол', 'province, number and sex')],
+         ['d-check', t('контролна цифра', 'check digit')]]
             .forEach(function (item) {
                 var s = el('span');
                 s.appendChild(el('i', item[0]));
@@ -339,23 +392,57 @@
         output.appendChild(legend);
 
         var table = el('table', 'egn-details');
-        row(table, 'Пол', r.male ? 'Мъж' : 'Жена');
+        row(table, t('Пол', 'Sex'), r.male ? t('Мъж', 'Male') : t('Жена', 'Female'));
         if (r.birth) {
-            row(table, 'Дата на раждане',
-                r.birth.getDate() + ' ' + MONTHS[r.birth.getMonth()] + ' ' + r.birth.getFullYear() +
-                ' г. (' + WEEKDAYS[r.birth.getDay()] + ')');
+            var day = r.birth.getDate(), month = r.birth.getMonth(), year = r.birth.getFullYear();
+            row(table, t('Дата на раждане', 'Date of birth'), t(
+                day + ' ' + MONTHS[month] + ' ' + year + ' г. (' + WEEKDAYS[r.birth.getDay()] + ')',
+                day + ' ' + MONTHS_EN[month] + ' ' + year + ' (' + WEEKDAYS_EN[r.birth.getDay()] + ')'));
         }
-        if (r.age !== undefined) row(table, 'Възраст', r.age + ' ' + yearsWord(r.age));
-        else if (r.future) row(table, 'Възраст', 'датата на раждане е в бъдещето');
-        row(table, 'Регионален код', r.regionCode);
-        row(table, 'Регион', r.region);
-        row(table, 'Пореден номер',
-            r.order + (r.male ? '-то момче' : '-то момиче') + ', родено на тази дата в областта');
+        if (r.age !== undefined) row(table, t('Възраст', 'Age'), ageText(r.age));
+        else if (r.future) row(table, t('Възраст', 'Age'), t('датата на раждане е в бъдещето', 'the date of birth is in the future'));
+        row(table, t('Регионален код', 'Region code'), r.regionCode);
+        row(table, t('Регион', 'Region'), r.region);
+        row(table, t('Пореден номер', 'Birth order'), t(
+            r.order + (r.male ? '-то момче' : '-то момиче') + ', родено на тази дата в областта',
+            ordinal(r.order) + (r.male ? ' boy' : ' girl') + ' born on this date in the province'));
         output.appendChild(table);
     }
 
+    // ---- Език ----------------------------------------------------------------
+    // Сменя се на място, без презареждане, за да не се губи въведеното ЕГН.
+    var langLink = document.getElementById('lang');
+    var staticTexts = Array.prototype.slice.call(document.querySelectorAll('[data-en]'));
+    staticTexts.forEach(function (e) { e.setAttribute('data-bg', e.textContent); });
+
+    function applyLang() {
+        var other = t('en', 'bg');
+        document.documentElement.lang = t('bg', 'en');
+        document.title = t('ЕГН четец', 'EGN Reader');
+        staticTexts.forEach(function (e) { e.textContent = e.getAttribute(t('data-bg', 'data-en')); });
+        document.getElementById('map').setAttribute('aria-label', t('Карта на областите', 'Map of the provinces'));
+        mapPaths.forEach(function (path) { path.querySelector('title').textContent = mapLabel(path); });
+
+        langLink.lang = langLink.hreflang = other;
+        langLink.href = '?lang=' + other;
+        langLink.textContent = t('EN', 'БГ');
+        langLink.title = t('English', 'Български');
+        langLink.setAttribute('aria-label', langLink.title);
+        render();
+    }
+
+    langLink.addEventListener('click', function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        BG = !BG;
+        var lang = t('bg', 'en');
+        try { localStorage.setItem('world-map-lang', lang); } catch (err) {}
+        try { history.replaceState(null, '', '?lang=' + lang); } catch (err) {}
+        applyLang();
+    });
+
     input.addEventListener('input', render);
-    render();
+    applyLang();
 })();
 </script>
 </body>
