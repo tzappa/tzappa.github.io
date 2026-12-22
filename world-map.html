@@ -11,6 +11,11 @@
     try { t = localStorage.getItem('world-map-theme'); } catch (e) {}
     if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.dataset.theme = t;
+    // language: address, then the last choice, then the browser
+    var l = new URLSearchParams(location.search).get('lang');
+    try { l = l || localStorage.getItem('world-map-lang'); } catch (e) {}
+    if (l !== 'bg' && l !== 'en') l = /^bg/i.test(navigator.language) ? 'bg' : 'en';
+    document.documentElement.lang = l;
 })();
 </script>
 <style>
@@ -38,7 +43,7 @@ button { cursor: pointer; }
 .bar { display: flex; align-items: center; gap: 10px 16px; padding: 10px 16px; background: var(--bar); color: var(--ink); border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
 .bar h1 { font-size: 19px; line-height: 1.2; margin: 0; }
 .bar a { color: inherit; text-decoration: none; font-size: 14px; white-space: nowrap; }
-.bar a:hover { text-decoration: underline; }
+.bar .home:hover { text-decoration: underline; }
 .search { position: relative; flex: 0 1 340px; margin-left: auto; }
 .search input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
 .search input::placeholder { color: var(--ink-2); opacity: 1; }
@@ -47,6 +52,7 @@ button { cursor: pointer; }
 .results li[aria-selected="true"], .results li:hover { background: var(--surface-2); }
 .results .none { color: var(--ink-2); cursor: default; }
 .barbtn { height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px; background: transparent; white-space: nowrap; }
+.bar .lang { display: grid; place-items: center; }
 .barbtn:hover { background: var(--surface-2); }
 
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
@@ -109,12 +115,12 @@ td button { display: flex; align-items: center; gap: 10px; border: 0; background
 td button:hover { text-decoration: underline; }
 
 @media (max-width: 760px) {
-    .bar { flex-wrap: wrap; padding: 8px 12px; }
-    .bar h1 { flex: 1; font-size: 17px; }
+    .bar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+    .bar h1 { flex: 1 1 0; min-width: 0; font-size: 16px; }
     .bar .home { display: none; }
     .search { order: 5; flex: 1 1 100%; margin: 0; }
     .search input { font-size: 16px; }
-    .barbtn { padding: 0 10px; font-size: 14px; }
+    .barbtn { padding: 0 9px; font-size: 14px; }
     .panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 56%; border-radius: 10px 10px 0 0; border-width: 1px 0 0; }
     .layers { right: 12px; width: max-content; }
     .layers button { padding: 10px 7px; font-size: 13px; }
@@ -134,6 +140,7 @@ td button:hover { text-decoration: underline; }
     </div>
     <button class="barbtn" id="openList" type="button">Table</button>
     <button class="barbtn" id="theme" type="button"></button>
+    <a class="barbtn lang" id="lang" href="?lang=bg" lang="bg" hreflang="bg" title="Български" aria-label="Български">БГ</a>
 </header>
 <main class="stage" id="stage">
     <canvas id="map" tabindex="0" role="application" aria-label="World map. Arrow keys move, plus and minus zoom. Use the search box or the table to reach a country by name."></canvas>
@@ -173,6 +180,25 @@ td button:hover { text-decoration: underline; }
     </div>
 </dialog>
 <noscript>This map needs JavaScript.</noscript>
+<script src="world-map-bg.js"></script>
+<script>
+var BG = document.documentElement.lang === 'bg';
+function t(s) { return BG && WORLD_BG.ui[s] || s; }
+(function () {
+    var other = BG ? 'en' : 'bg', a = document.getElementById('lang');
+    a.href = '?lang=' + other;
+    a.onclick = function () { try { localStorage.setItem('world-map-lang', other); } catch (e) {} a.href = '?lang=' + other + location.hash; };
+    if (!BG) return;
+    a.lang = a.hreflang = 'en'; a.textContent = 'EN'; a.title = 'English'; a.setAttribute('aria-label', 'English');
+    document.title = t(document.title);
+    document.querySelector('.prose').innerHTML = WORLD_BG.about;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) if (WORLD_BG.ui[n.nodeValue.trim()]) n.nodeValue = t(n.nodeValue.trim());
+    ['aria-label', 'title', 'placeholder'].forEach(function (k) {
+        document.querySelectorAll('[' + k + ']').forEach(function (e) { e.setAttribute(k, t(e.getAttribute(k))); });
+    });
+})();
+</script>
 <script src="world-map-data.js"></script>
 <script>
 (function () {
@@ -181,16 +207,24 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const root = document.documentElement, stage = $('stage'), cv = $('map'), ctx = cv.getContext('2d');
 const countries = WORLD.countries, byId = new Map(countries.map(c => [c.id, c]));
+countries.forEach(c => {
+    const bg = WORLD_BG.countries[c.id];
+    c.alt = BG ? [c.n, c.cap] : [bg.n, bg.cap]; // both languages stay searchable
+    if (!BG) return;
+    c.of = ''; Object.assign(c, bg); c.reg = t(c.reg); c.st = t(c.st);
+    if (c.cx) c.cx[0] = c.cap.split(/ \(|, /)[0];
+});
 countries.forEach(c => { c.den = c.p && c.a ? c.p / c.a : null; c.pc = c.g && c.p ? c.g / c.p : null; });
 
 /* ---------- formatting ---------- */
-const nf = new Intl.NumberFormat('en-GB');
-const sig = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 3 });
-const fmtInt = v => v == null ? 'No data' : nf.format(Math.round(v));
-const fmtDen = v => v == null ? 'No data' : v > 0 && v < .1 ? sig.format(+v.toPrecision(1)) : v < 10 ? nf.format(+v.toFixed(1)) : nf.format(Math.round(v));
+const LOCALE = BG ? 'bg-BG' : 'en-GB', ND = t('No data');
+const nf = new Intl.NumberFormat(LOCALE);
+const sig = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 3 });
+const fmtInt = v => v == null ? ND : nf.format(Math.round(v));
+const fmtDen = v => v == null ? ND : v > 0 && v < .1 ? sig.format(+v.toPrecision(1)) : v < 10 ? nf.format(+v.toFixed(1)) : nf.format(Math.round(v));
 const fmtArea = v => v != null && v < 10 ? nf.format(v) : fmtInt(v);
-const fmtBig = v => v == null ? 'No data' : v >= 1e12 ? sig.format(v / 1e12) + ' trillion' : v >= 1e9 ? sig.format(v / 1e9) + ' billion' : v >= 1e6 ? sig.format(v / 1e6) + ' million' : nf.format(v);
-const usd = s => s === 'No data' ? s : '$' + s;
+const fmtBig = v => v == null ? ND : v >= 1e12 ? sig.format(v / 1e12) + ' ' + t('trillion') : v >= 1e9 ? sig.format(v / 1e9) + ' ' + t('billion') : v >= 1e6 ? sig.format(v / 1e6) + ' ' + t('million') : nf.format(v);
+const usd = s => s === ND ? s : BG ? s + ' $' : '$' + s;
 const flag = c => c.cc ? `<img class="flag" src="flags/${c.cc}.svg" alt="" loading="lazy">` : '<span class="flag"></span>';
 
 /* ---------- colours ---------- */
@@ -207,9 +241,10 @@ const THEMES = {
     }
 };
 const BINS = {
-    density: { title: 'People per km²', at: [10, 50, 100, 250, 1000], labels: ['Under 10', '10 to 50', '50 to 100', '100 to 250', '250 to 1,000', '1,000 and over'], get: c => c.den },
-    gdp: { title: 'GDP per person, US$', at: [1500, 5000, 15000, 30000, 60000], labels: ['Under 1,500', '1,500 to 5,000', '5,000 to 15,000', '15,000 to 30,000', '30,000 to 60,000', '60,000 and over'], get: c => c.pc }
+    density: { title: t('People per km²'), at: [10, 50, 100, 250, 1000], get: c => c.den },
+    gdp: { title: t('GDP per person, US$'), at: [1500, 5000, 15000, 30000, 60000], get: c => c.pc }
 };
+for (const b of Object.values(BINS)) b.labels = [t('Under') + ' ' + nf.format(b.at[0]), ...b.at.slice(1).map((v, i) => `${nf.format(b.at[i])} ${t('to')} ${nf.format(v)}`), nf.format(b.at[b.at.length - 1]) + ' ' + t('and over')];
 let T = THEMES[root.dataset.theme], layer = 'political';
 function fillOf(c) {
     if (layer === 'political') return c.k < 0 ? T.ice : T.political[c.k];
@@ -395,9 +430,9 @@ function pick(x, y, reach) {
 const tip = $('tip');
 function hideTip() { tip.hidden = true; if (hover) { hover = null; redraw(); } cv.classList.remove('over'); }
 function tipLine(c) {
-    if (layer === 'density') return c.den == null ? 'No data' : fmtDen(c.den) + ' people per km²';
-    if (layer === 'gdp') return c.pc == null ? 'No data' : usd(fmtInt(c.pc)) + ' per person';
-    return c.p == null ? c.st : 'Population ' + fmtInt(c.p);
+    if (layer === 'density') return c.den == null ? ND : fmtDen(c.den) + ' ' + t('people per km²');
+    if (layer === 'gdp') return c.pc == null ? ND : usd(fmtInt(c.pc)) + ' ' + t('per person');
+    return c.p == null ? c.st : t('Population') + ' ' + fmtInt(c.p);
 }
 function onHover(x, y) {
     const c = pick(x, y, 9);
@@ -453,11 +488,11 @@ function select(c, fly) {
     selected = c; stage.classList.toggle('has-panel', !!c); panel.hidden = !c;
     try { history.replaceState(null, '', c ? '#' + c.id : location.pathname + location.search); } catch (e) {}
     redraw(); if (!c) return;
-    const stat = (n, v, s) => `<div><dt>${n}</dt><dd>${v}${s && v !== 'No data' ? ` <small>${s}</small>` : ''}</dd></div>`;
+    const stat = (n, v, s) => `<div><dt>${t(n)}</dt><dd>${v}${s && v !== ND ? ` <small>${s}</small>` : ''}</dd></div>`;
     const facts = [['Capital', c.cap], ['Region', c.reg], ['Languages', c.lang], ['Currency', c.cur], ['Local name', c.nat && c.nat !== c.n ? c.nat : ''], ['Status', c.st], ['Calling code', c.tel], ['Internet', c.tld]];
-    panel.innerHTML = `<header>${flag(c)}<div><h2>${esc(c.n)}</h2>${c.of && c.of !== c.n ? `<p>${esc(c.of)}</p>` : ''}</div><button type="button" class="close" aria-label="Close">×</button></header>`
-        + `<dl class="stats">${stat('Population', c.p === 0 ? '0' : fmtInt(c.p), c.py)}${stat('Area', fmtArea(c.a), 'km²')}${stat('Density', fmtDen(c.den), 'per km²')}${stat('GDP', usd(fmtBig(c.g)), c.gy)}${stat('GDP per person', usd(fmtInt(c.pc)), '')}${stat('Rank by area', c.rank ? c.rank : '–', c.rank ? 'of ' + ranked.length : '')}</dl>`
-        + `<dl class="facts">${facts.filter(f => f[1]).map(f => `<dt>${f[0]}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`
+    panel.innerHTML = `<header>${flag(c)}<div><h2>${esc(c.n)}</h2>${c.of && c.of !== c.n ? `<p>${esc(c.of)}</p>` : ''}</div><button type="button" class="close" aria-label="${t('Close')}">×</button></header>`
+        + `<dl class="stats">${stat('Population', c.p === 0 ? '0' : fmtInt(c.p), c.py)}${stat('Area', fmtArea(c.a), t('km²'))}${stat('Density', fmtDen(c.den), t('per km²'))}${stat('GDP', usd(fmtBig(c.g)), c.gy)}${stat('GDP per person', usd(fmtInt(c.pc)), '')}${stat('Rank by area', c.rank ? c.rank : '–', c.rank ? t('of') + ' ' + ranked.length : '')}</dl>`
+        + `<dl class="facts">${facts.filter(f => f[1]).map(f => `<dt>${t(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`
         + (c.note ? `<p class="note">${esc(c.note)}</p>` : '');
     panel.scrollTop = 0; panel.querySelector('.close').onclick = () => { select(null); cv.focus({ preventScroll: true }); };
     if (fly) focusCountry(c);
@@ -467,15 +502,15 @@ const ranked = countries.filter(c => c.ind && c.a).sort((a, b) => b.a - a.a); ra
 /* ---------- search ---------- */
 const q = $('q'), res = $('results'); let hits = [], cur = 0;
 const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-countries.forEach(c => { c.s = [c.n, c.nat, c.of, c.cap, c.id].map(norm); });
+countries.forEach(c => { c.s = [c.n, c.nat, c.of, c.cap, c.id, ...c.alt].map(norm); });
 function find() {
-    const t = norm(q.value.trim()); if (!t) { closeResults(); return; }
-    hits = countries.map(c => { let r = 9; c.s.forEach((s, i) => { if (s.startsWith(t)) r = Math.min(r, i * .1); else if (s.split(/[\s·,(]+/).some(w => w.startsWith(t))) r = Math.min(r, 1 + i * .1); else if (i < 2 && s.includes(t)) r = Math.min(r, 2); }); return [r, c]; })
+    const s0 = norm(q.value.trim()); if (!s0) { closeResults(); return; }
+    hits = countries.map(c => { let r = 9; c.s.forEach((s, i) => { if (s.startsWith(s0)) r = Math.min(r, i * .1); else if (s.split(/[\s·,(]+/).some(w => w.startsWith(s0))) r = Math.min(r, 1 + i * .1); else if (i < 2 && s.includes(s0)) r = Math.min(r, 2); }); return [r, c]; })
         .filter(h => h[0] < 9).sort((a, b) => a[0] - b[0] || (b[1].p || 0) - (a[1].p || 0)).slice(0, 8).map(h => h[1]);
     cur = 0; paintResults();
 }
 function paintResults() {
-    res.innerHTML = hits.length ? hits.map((c, i) => `<li role="option" id="r${i}" data-i="${i}" aria-selected="${i === cur}">${flag(c)}${esc(c.n)}</li>`).join('') : '<li class="none">No match. Try another spelling.</li>';
+    res.innerHTML = hits.length ? hits.map((c, i) => `<li role="option" id="r${i}" data-i="${i}" aria-selected="${i === cur}">${flag(c)}${esc(c.n)}</li>`).join('') : '<li class="none">' + t('No match. Try another spelling.') + '</li>';
     res.hidden = false; q.setAttribute('aria-expanded', 'true');
     if (hits.length) { q.setAttribute('aria-activedescendant', 'r' + cur); $('r' + cur).scrollIntoView({ block: 'nearest' }); } else q.removeAttribute('aria-activedescendant');
 }
@@ -495,8 +530,8 @@ res.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if
 const COLS = [['n', 'Name'], ['a', 'Area, km²', fmtArea], ['p', 'Population', fmtInt], ['den', 'Per km²', fmtDen], ['g', 'GDP, US$', fmtBig], ['pc', 'GDP per person, US$', fmtInt]];
 let sortBy = 'n', dir = 1;
 function paintTable() {
-    $('heads').innerHTML = COLS.map(([key, name]) => `<th scope="col" aria-sort="${key === sortBy ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-key="${key}">${name}${key === sortBy ? (dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('');
-    const rows = countries.slice().sort((a, b) => { const x = a[sortBy], y = b[sortBy]; if (x == null || y == null) return (x == null) - (y == null); return dir * (sortBy === 'n' ? x.localeCompare(y, 'en') : x - y); });
+    $('heads').innerHTML = COLS.map(([key, name]) => `<th scope="col" aria-sort="${key === sortBy ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-key="${key}">${t(name)}${key === sortBy ? (dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('');
+    const rows = countries.slice().sort((a, b) => { const x = a[sortBy], y = b[sortBy]; if (x == null || y == null) return (x == null) - (y == null); return dir * (sortBy === 'n' ? x.localeCompare(y, LOCALE) : x - y); });
     $('rows').innerHTML = rows.map(c => '<tr>' + COLS.map(([key, , f]) => key === 'n' ? `<td><button type="button" data-id="${c.id}">${flag(c)}${esc(c.n)}</button></td>` : `<td>${c[key] == null ? '–' : f(c[key])}</td>`).join('') + '</tr>').join('');
 }
 $('heads').onclick = e => { const b = e.target.closest('button'); if (!b) return; const key = b.dataset.key; if (key === sortBy) dir = -dir; else { sortBy = key; dir = key === 'n' ? 1 : -1; } paintTable(); $('heads').querySelector(`[data-key="${key}"]`).focus(); };
@@ -511,13 +546,13 @@ function setLayer(l) {
     document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', b.dataset.layer === l));
     const g = $('legend'), row = (c, t) => `<div><i style="background:${c}"></i>${t}</div>`;
     g.hidden = l === 'political';
-    if (BINS[l]) g.innerHTML = `<b>${BINS[l].title}</b>` + BINS[l].labels.map((x, i) => row(T.ramp[i], x)).join('') + row(T.none, 'No data');
+    if (BINS[l]) g.innerHTML = `<b>${BINS[l].title}</b>` + BINS[l].labels.map((x, i) => row(T.ramp[i], x)).join('') + row(T.none, ND);
     hideTip(); redraw();
 }
 $('layers').onclick = e => { const b = e.target.closest('button'); if (b) setLayer(b.dataset.layer); };
-function setTheme(t) {
-    root.dataset.theme = t; T = THEMES[t];
-    $('theme').textContent = t === 'dark' ? 'Light' : 'Dark'; $('theme').setAttribute('aria-label', `Switch to ${t === 'dark' ? 'light' : 'dark'} theme`);
+function setTheme(name) {
+    root.dataset.theme = name; T = THEMES[name];
+    $('theme').textContent = t(name === 'dark' ? 'Light' : 'Dark'); $('theme').setAttribute('aria-label', t(`Switch to ${name === 'dark' ? 'light' : 'dark'} theme`));
     setLayer(layer);
 }
 $('theme').onclick = () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('world-map-theme', t); } catch (e) {} setTheme(t); };
