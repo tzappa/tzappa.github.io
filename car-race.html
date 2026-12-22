@@ -28,10 +28,21 @@
         image-rendering: crisp-edges;
         touch-action: none;
     }
+    .home {
+        position: fixed;
+        padding: 12px;
+        color: #fff;
+        font: bold 16px/1 ui-monospace, Menlo, Consolas, monospace;
+        text-decoration: none;
+        text-shadow: 1px 1px 0 #000;
+    }
+    .home:hover { text-decoration: underline; }
+    .home[hidden] { display: none; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<a class="home" id="home" href="index.html">← Home</a>
 <script>
 (function () {
     'use strict';
@@ -41,6 +52,7 @@
     var H = 160;             // logical height, adapted to the screen shape
     var canvas = document.getElementById('game');
     var ctx = canvas.getContext('2d');
+    var home = document.getElementById('home');
 
     function resize() {
         var vw = window.innerWidth, vh = window.innerHeight;
@@ -51,6 +63,9 @@
         canvas.style.width = Math.floor(W * scale) + 'px';
         canvas.style.height = Math.floor(H * scale) + 'px';
         ctx.imageSmoothingEnabled = false;
+        // Home link: top left of the game, just below the 9px HUD bar.
+        home.style.left = Math.max(0, (vw - W * scale) / 2) + 'px';
+        home.style.top = (vh - H * scale) / 2 + 9 * scale + 'px';
     }
     window.addEventListener('resize', resize);
     resize();
@@ -164,6 +179,12 @@
         }
         return false;
     }
+
+    // The home link must not also start a new game.
+    home.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    home.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') e.stopPropagation();
+    });
 
     window.addEventListener('pointerdown', function (e) {
         e.preventDefault();
@@ -465,6 +486,8 @@
         last = t;
         update(dt);
         draw();
+        // Hidden while driving, and just after a crash when fingers are still steering.
+        home.hidden = !(state === 'title' || (state === 'over' && overTime > 0.7));
         requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

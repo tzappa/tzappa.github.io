@@ -265,3 +265,20 @@ body {
     color: #ff6b6b;
     font-weight: 500;
 }
+
+/* Footer with the link back to the home page */
+.page-footer {
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.page-footer a {
+    display: inline-block;
+    padding: 0.5rem;
+    color: #d1d5db;
+    text-decoration: none;
+}
+
+.page-footer a:hover {
+    text-decoration: underline;
+}
