@@ -161,6 +161,12 @@ select { font: inherit; height: 38px; padding: 0 8px; border: 1px solid var(--li
 }
 @media (max-width: 760px), (max-height: 600px) { .has-panel .legend, .has-panel .zoom { display: none; } }
 @media (max-height: 600px) and (min-width: 761px) { .panel { max-height: calc(100% - 40px); } }
+
+/* full screen: only the map and the exit button */
+.full .bar, .full .layers, .full .legend, .full .credit, .full .zoom button:not(#full) { display: none; }
+.full .zoom { bottom: 12px; opacity: .75; }
+.full .zoom:hover, .full .zoom:focus-within:has(:focus-visible) { opacity: 1; }
+.full #full .in, html:not(.full) #full .out { display: none; }
 </style>
 </head>
 <body>
@@ -188,7 +194,8 @@ select { font: inherit; height: 38px; padding: 0 8px; border: 1px solid var(--li
     <div class="zoom box">
         <button type="button" id="zin">+</button>
         <button type="button" id="zout">−</button>
-        <button type="button" id="zworld"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button type="button" id="zworld"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="M3 6l2 1.5 6 1L15 6.5l3.5-.5L21 7.5l-1.5 3.5.5 3-3.5.5-1 2.5-4 1.5-2-1.5H5.5L4.5 13 3 11l1.5-2z"/></svg></button>
+        <button type="button" id="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
     </div>
     <aside class="panel box" id="panel" aria-live="polite" hidden></aside>
     <div class="tip box" id="tip" hidden></div>
@@ -339,10 +346,10 @@ function focusOn(o) {
     const b = o.b; flyTo(Math.min(.62 * w / (b[2] - b[0]), .62 * h / (b[3] - b[1])), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, w / 2, phone ? h / 2 + 25 : h / 2);
 }
 function resize() {
-    const r = stage.getBoundingClientRect(), first = !W, cx = first ? HOME[0] : (W / 2 - tx) / k, cy = first ? HOME[1] : (H / 2 - ty) / k;
+    const r = stage.getBoundingClientRect(), first = !W, whole = k <= minK * 1.001, cx = first ? HOME[0] : (W / 2 - tx) / k, cy = first ? HOME[1] : (H / 2 - ty) / k;
     W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    minK = Math.min(W / (2 * WX), (H - 40) / (2 * WY)); if (first) k = minK;
+    minK = Math.min(W / (2 * WX), (H - 40) / (2 * WY)); if (first || whole) k = minK;
     tx = W / 2 - cx * k; ty = H / 2 - cy * k; clamp(); draw();
 }
 
@@ -453,10 +460,27 @@ cv.addEventListener('keydown', e => {
     else return;
     e.preventDefault();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && selected && !document.querySelector('dialog[open]') && e.target !== q) select(null); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.querySelector('dialog[open]') || e.target === q) return; if (selected) select(null); else if (!document.fullscreenElement) setFull(false); });
 $('zin').onclick = () => flyTo(k * 1.8, (W / 2 - tx) / k, (H / 2 - ty) / k);
 $('zout').onclick = () => flyTo(k / 1.8, (W / 2 - tx) / k, (H / 2 - ty) / k);
 $('zworld').onclick = showWorld;
+
+/* ---------- full screen ---------- */
+function setFull(full) {
+    const b = $('full'), s = full ? t('Изход от цял екран', 'Exit full screen') : t('Цял екран', 'Full screen');
+    root.classList.toggle('full', full); b.title = s; b.setAttribute('aria-label', s); hideTip();
+}
+$('full').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (root.classList.contains('full')) setFull(false);
+    else {
+        select(null);
+        // browsers without the API (iPhone) still get the map alone in the window
+        if (root.requestFullscreen) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => setFull(true)); else setFull(true);
+    }
+};
+document.addEventListener('fullscreenchange', () => setFull(!!document.fullscreenElement));
+setFull(false);
 
 /* ---------- details panel ---------- */
 const panel = $('panel');

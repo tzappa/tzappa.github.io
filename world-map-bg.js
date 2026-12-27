@@ -18,6 +18,8 @@ ui:{
 "Zoom in":"Увеличаване",
 "Zoom out":"Намаляване",
 "Show the whole world":"Целият свят",
+"Full screen":"Цял екран",
+"Exit full screen":"Изход от цял екран",
 "Sources and borders":"Източници и граници",
 "Equal Earth projection":"Проекция Equal Earth",
 "Countries and territories":"Държави и територии",
