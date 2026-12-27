@@ -425,6 +425,7 @@
 
         langLink.lang = langLink.hreflang = other;
         langLink.href = '?lang=' + other;
+        document.querySelector('.back-link').href = 'index.html?lang=' + t('bg', 'en');
         langLink.textContent = t('EN', 'БГ');
         langLink.title = t('English', 'Български');
         langLink.setAttribute('aria-label', langLink.title);

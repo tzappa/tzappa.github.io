@@ -193,7 +193,7 @@ var BG = document.documentElement.lang === 'bg';
 function t(s) { return BG && WORLD_BG.ui[s] || s; }
 (function () {
     var other = BG ? 'en' : 'bg', a = document.getElementById('lang');
-    a.href = '?lang=' + other;
+    a.href = '?lang=' + other; document.querySelector('.home').href = 'index.html?lang=' + (BG ? 'bg' : 'en');
     a.onclick = function () { try { localStorage.setItem('world-map-lang', other); } catch (e) {} a.href = '?lang=' + other + location.hash; };
     if (!BG) return;
     a.lang = a.hreflang = 'en'; a.textContent = 'EN'; a.title = 'English'; a.setAttribute('aria-label', 'English');

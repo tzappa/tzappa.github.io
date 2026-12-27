@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Pixel Racer</title>
+<script src="lang.js"></script>
 <style>
     html, body {
         margin: 0;
@@ -37,12 +38,14 @@
         text-shadow: 1px 1px 0 #000;
     }
     .home:hover { text-decoration: underline; }
+    .lang { padding: 12px 14px; }
     .home[hidden] { display: none; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<a class="home" id="home" href="index.html">← Home</a>
+<a class="home" id="home" href="index.html" data-bg="← Начало">← Home</a>
+<a class="home lang" id="lang" href="?lang=bg" lang="bg">БГ</a>
 <script>
 (function () {
     'use strict';
@@ -52,7 +55,7 @@
     var H = 160;             // logical height, adapted to the screen shape
     var canvas = document.getElementById('game');
     var ctx = canvas.getContext('2d');
-    var home = document.getElementById('home');
+    var home = document.getElementById('home'), lang = document.getElementById('lang');
 
     function resize() {
         var vw = window.innerWidth, vh = window.innerHeight;
@@ -63,9 +66,10 @@
         canvas.style.width = Math.floor(W * scale) + 'px';
         canvas.style.height = Math.floor(H * scale) + 'px';
         ctx.imageSmoothingEnabled = false;
-        // Home link: top left of the game, just below the 9px HUD bar.
+        // Home and language links: top corners of the game, just below the 9px HUD bar.
         home.style.left = Math.max(0, (vw - W * scale) / 2) + 'px';
-        home.style.top = (vh - H * scale) / 2 + 9 * scale + 'px';
+        home.style.top = lang.style.top = (vh - H * scale) / 2 + 9 * scale + 'px';
+        lang.style.right = home.style.left;
     }
     window.addEventListener('resize', resize);
     resize();
@@ -91,25 +95,40 @@
         6: '011100111101111', 7: '111001010010010', 8: '111101111101111',
         9: '111101111001110',
         ':': '000010000010000', '-': '000000111000000', '!': '010010010000010',
-        '+': '000010111010000', '.': '000000000000010'
+        '+': '000010111010000', '.': '000000000000010', '/': '001001010100100'
     };
+    // Bulgarian letters; the ones that look Latin reuse the glyphs above. Some are 4 or 5 pixels wide.
+    var CYR = {
+        'Б': '111100110101110', 'Г': '111100100100100', 'Д': '0011001010010101111110001',
+        'Ж': '1010110101011101010110101', 'З': '110001010001110', 'И': '10011001101111011001',
+        'Л': '011101101101101', 'П': '111101101101101', 'У': '101101011001110',
+        'Ч': '101101011001001', 'Щ': '1010110101101011111100001', 'Ъ': '11000100011001010110',
+        'Я': '011101011101101'
+    };
+    'АAВBЕEКKМMНHОOРPСCТTХX'.match(/../g).forEach(function (p) { CYR[p[0]] = FONT[p[1]]; });
+    for (var ch in CYR) FONT[ch] = CYR[ch];
+    function glyphWidth(c) { return FONT[c] ? FONT[c].length / 5 : 3; }
 
-    function textWidth(s, size) { return (s.length * 4 - 1) * size; }
+    function textWidth(s, size) {
+        var w = -1;
+        for (var i = 0; i < s.length; i++) w += glyphWidth(s[i]) + 1;
+        return w * size;
+    }
 
     function drawText(s, x, y, color, size) {
         size = size || 1;
         s = String(s);
         ctx.fillStyle = color;
         for (var i = 0; i < s.length; i++) {
-            var g = FONT[s[i]];
+            var g = FONT[s[i]], w = glyphWidth(s[i]);
             if (g) {
-                for (var p = 0; p < 15; p++) {
+                for (var p = 0; p < g.length; p++) {
                     if (g[p] === '1') {
-                        ctx.fillRect(x + (p % 3) * size, y + ((p / 3) | 0) * size, size, size);
+                        ctx.fillRect(x + (p % w) * size, y + ((p / w) | 0) * size, size, size);
                     }
                 }
             }
-            x += 4 * size;
+            x += (w + 1) * size;
         }
     }
 
@@ -180,10 +199,12 @@
         return false;
     }
 
-    // The home link must not also start a new game.
-    home.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    home.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') e.stopPropagation();
+    // The links must not also start a new game.
+    [home, lang].forEach(function (a) {
+        a.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        a.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') e.stopPropagation();
+        });
     });
 
     window.addEventListener('pointerdown', function (e) {
@@ -456,7 +477,7 @@
             ctx.fillStyle = 'rgba(0,0,0,0.55)';
             ctx.fillRect(0, 0, W, 9);
             drawText(score(), 2, 2, '#fff', 1);
-            var sp = Math.round(speed) + ' KMH';
+            var sp = Math.round(speed) + t(' КМ/Ч', ' KMH');
             drawText(sp, W - textWidth(sp, 1) - 2, 2, '#7df9ff', 1);
         }
 
@@ -464,18 +485,18 @@
             var ty = Math.round(H * 0.2);
             drawTextC('PIXEL', ty, '#ffd23f', 3);
             drawTextC('RACER', ty + 19, '#e02828', 3);
-            if (Math.floor(time * 2) & 1) drawTextC('TAP TO START', ty + 46, '#fff', 1);
-            drawTextC('HOLD LEFT-RIGHT', ty + 60, '#c9c9c9', 1);
-            drawTextC('SIDE TO STEER', ty + 68, '#c9c9c9', 1);
-            if (best > 0) drawTextC('BEST ' + best, ty + 82, '#7df9ff', 1);
+            if (Math.floor(time * 2) & 1) drawTextC(t('ДОКОСНИ ЗА СТАРТ', 'TAP TO START'), ty + 46, '#fff', 1);
+            drawTextC(t('ЗАДРЪЖ ОТЛЯВО ИЛИ', 'HOLD LEFT-RIGHT'), ty + 60, '#c9c9c9', 1);
+            drawTextC(t('ОТДЯСНО ЗА ЗАВИВАНЕ', 'SIDE TO STEER'), ty + 68, '#c9c9c9', 1);
+            if (best > 0) drawTextC(t('РЕКОРД ', 'BEST ') + best, ty + 82, '#7df9ff', 1);
         } else if (state === 'over') {
             var oy = Math.round(H * 0.28);
             ctx.fillStyle = 'rgba(0,0,0,0.6)';
             ctx.fillRect(8, oy - 6, W - 16, 58);
-            drawTextC('CRASH!', oy, '#e02828', 2);
-            drawTextC('SCORE ' + score(), oy + 17, '#fff', 1);
-            drawTextC(score() >= best && best > 0 ? 'NEW BEST!' : 'BEST ' + best, oy + 26, '#ffd23f', 1);
-            if (overTime > 0.7 && (Math.floor(time * 2) & 1)) drawTextC('TAP TO RETRY', oy + 40, '#fff', 1);
+            drawTextC(t('УДАР!', 'CRASH!'), oy, '#e02828', 2);
+            drawTextC(t('ТОЧКИ ', 'SCORE ') + score(), oy + 17, '#fff', 1);
+            drawTextC(score() >= best && best > 0 ? t('НОВ РЕКОРД!', 'NEW BEST!') : t('РЕКОРД ', 'BEST ') + best, oy + 26, '#ffd23f', 1);
+            if (overTime > 0.7 && (Math.floor(time * 2) & 1)) drawTextC(t('ДОКОСНИ ОТНОВО', 'TAP TO RETRY'), oy + 40, '#fff', 1);
         }
     }
 
@@ -487,7 +508,7 @@
         update(dt);
         draw();
         // Hidden while driving, and just after a crash when fingers are still steering.
-        home.hidden = !(state === 'title' || (state === 'over' && overTime > 0.7));
+        home.hidden = lang.hidden = !(state === 'title' || (state === 'over' && overTime > 0.7));
         requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

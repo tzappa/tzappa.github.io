@@ -4,25 +4,27 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Running Time Table</title>
+	<title data-bg="Таблица с времена за бягане">Running Time Table</title>
 	<link rel="stylesheet" href="running-time-table.css">
+	<script src="lang.js"></script>
 </head>
 
 <body>
 	<main class="calculator-container">
 		<div class="content-wrapper">
 			<header>
-				<h1 class="main-title">Running Time Table</h1>
+				<div class="page-lang"><a id="lang" href="?lang=bg" lang="bg" hreflang="bg" title="Български" aria-label="Български">БГ</a></div>
+				<h1 class="main-title" data-bg="Таблица с времена за бягане">Running Time Table</h1>
 			</header>
 
 			<div class="calculator-layout">
 				<!-- Pace Calculator -->
 				<section class="calculator-form-section">
 					<article class="card">
-						<h2 class="section-title">Pace Calculator</h2>
+						<h2 class="section-title" data-bg="Калкулатор на темпо">Pace Calculator</h2>
 						<div class="form-container">
 							<div class="form-group">
-								<label for="distanceSelect">Distance</label>
+								<label for="distanceSelect" data-bg="Разстояние">Distance</label>
 								<select id="distanceSelect" class="form-control">
 									<option value="1">1 km</option>
 									<option value="1.61">1 mile (1.61 km)</option>
@@ -36,38 +38,38 @@
 									<option value="21.1">Half Marathon (21.1 km)</option>
 									<option value="42.2">Marathon (42.2 km)</option>
 									<option value="50">50 km</option>
-									<option value="custom">Custom distance</option>
+									<option value="custom" data-bg="Друго разстояние">Custom distance</option>
 								</select>
 
 								<div id="customDistanceDiv" class="custom-distance">
-									<input type="number" id="customDistance" placeholder="Distance in km" step="0.01" min="0.1" class="form-control">
+									<input type="number" id="customDistance" placeholder="Distance in km" data-bg-placeholder="Разстояние в км" step="0.01" min="0.1" class="form-control">
 								</div>
 							</div>
 
 							<div class="form-group">
-								<label>Target Time</label>
+								<label data-bg="Целево време">Target Time</label>
 								<div class="time-inputs">
-									<input type="number" id="hours" placeholder="HH" min="0" max="1000" aria-label="Hours" class="form-control time-input">
-									<input type="number" id="minutes" placeholder="MM" min="0" max="59" aria-label="Minutes" class="form-control time-input">
-									<input type="number" id="seconds" placeholder="SS" min="0" max="59" aria-label="Seconds" class="form-control time-input">
+									<input type="number" id="hours" placeholder="HH" data-bg-placeholder="ЧЧ" min="0" max="1000" aria-label="Hours" data-bg-label="Часове" class="form-control time-input">
+									<input type="number" id="minutes" placeholder="MM" data-bg-placeholder="ММ" min="0" max="59" aria-label="Minutes" data-bg-label="Минути" class="form-control time-input">
+									<input type="number" id="seconds" placeholder="SS" data-bg-placeholder="СС" min="0" max="59" aria-label="Seconds" data-bg-label="Секунди" class="form-control time-input">
 								</div>
 							</div>
 
 							<div id="result" class="result">
-								<h3 class="result-title">Your Results</h3>
+								<h3 class="result-title" data-bg="Резултат">Your Results</h3>
 								<div class="result-values">
 									<div class="result-item">
-										<span class="result-label">Pace:</span>
-										<p id="paceResult" class="result-value">--:-- min/km</p>
+										<span class="result-label" data-bg="Темпо:">Pace:</span>
+										<p id="paceResult" class="result-value" data-bg="--:-- мин/км">--:-- min/km</p>
 									</div>
 									<div class="result-item">
-										<span class="result-label">Speed:</span>
-										<p id="speedResult" class="result-value">--.-- km/h</p>
+										<span class="result-label" data-bg="Скорост:">Speed:</span>
+										<p id="speedResult" class="result-value" data-bg="--,-- км/ч">--.-- km/h</p>
 									</div>
 								</div>
 							</div>
 
-							<button id="calculateBtn" class="calculate-button">
+							<button id="calculateBtn" class="calculate-button" data-bg="Изчисляване на темпото">
 								Calculate Pace
 							</button>
 						</div>
@@ -77,12 +79,12 @@
 				<!-- Time Table -->
 				<section class="time-table-section">
 					<article class="card">
-						<h2 class="section-title">Running Time Table</h2>
+						<h2 class="section-title" data-bg="Времена според темпото">Running Time Table</h2>
 						<div class="time-table">
 							<table>
 								<thead>
 									<tr>
-										<th class="distance-col">Distance</th>
+										<th class="distance-col" data-bg="Разстояние">Distance</th>
 										<th class="pace-header">4:00/km</th>
 										<th class="pace-header">4:15/km</th>
 										<th class="pace-header">4:30/km</th>
@@ -443,13 +445,21 @@
 			</div>
 
 			<footer class="page-footer">
-				<a href="index.html">← Back to Home</a>
+				<a href="index.html" data-bg="← Към началната страница">← Back to Home</a>
 			</footer>
 		</div>
 	</main>
 
 	<script>
 		document.addEventListener('DOMContentLoaded', function () {
+			// Distances and paces in Bulgarian
+			if (t(true, false)) {
+				document.querySelectorAll('#distanceSelect option:not([value="custom"]), td.distance-col, .pace-header').forEach(function (e) {
+					e.textContent = e.textContent.replace('Half Marathon', 'Полумаратон').replace('Marathon', 'Маратон')
+						.replace('miles', 'мили').replace('mile', 'миля').replace('km', 'км').replace(/(\d)\.(\d)/g, '$1,$2');
+				});
+			}
+
 			// Custom distance functionality
 			const distanceSelect = document.getElementById('distanceSelect');
 			const customDistanceDiv = document.getElementById('customDistanceDiv');
@@ -502,11 +512,11 @@
 				// Format pace
 				const paceMinutes = Math.floor(paceSeconds / 60);
 				const paceRemainingSeconds = Math.round(paceSeconds % 60);
-				const formattedPace = `${paceMinutes}:${paceRemainingSeconds.toString().padStart(2, '0')} min/km`;
+				const formattedPace = `${paceMinutes}:${paceRemainingSeconds.toString().padStart(2, '0')} ${t('мин/км', 'min/km')}`;
 
 				// Calculate speed (km/h)
 				const speed = (distance / totalSeconds) * 3600;
-				const formattedSpeed = `${speed.toFixed(2)} km/h`;
+				const formattedSpeed = t(`${speed.toFixed(2).replace('.', ',')} км/ч`, `${speed.toFixed(2)} km/h`);
 
 				// Display results
 				paceResult.textContent = formattedPace;

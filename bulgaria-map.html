@@ -227,7 +227,7 @@ if (!BG) document.querySelectorAll('[data-en]').forEach(e => { e.textContent = e
 document.title = t('Карта на България', 'Map of Bulgaria');
 {
     const other = BG ? 'en' : 'bg', a = $('lang');
-    a.lang = a.hreflang = other; a.textContent = BG ? 'EN' : 'БГ'; a.title = BG ? 'English' : 'Български'; a.setAttribute('aria-label', a.title); a.href = '?lang=' + other;
+    a.lang = a.hreflang = other; a.textContent = BG ? 'EN' : 'БГ'; a.title = BG ? 'English' : 'Български'; a.setAttribute('aria-label', a.title); a.href = '?lang=' + other; document.querySelector('.home').href = 'index.html?lang=' + (BG ? 'bg' : 'en');
     a.onclick = () => { try { localStorage.setItem('world-map-lang', other); } catch (e) {} a.href = '?lang=' + other + location.hash; };
     const label = (e, s, title) => { e.setAttribute('aria-label', s); if (title) e.title = s; };
     $('q').placeholder = t('Търсене на град, община или област', 'Find a town, municipality or province'); label($('q'), $('q').placeholder);

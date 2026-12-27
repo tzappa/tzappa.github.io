@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Heart Rate Calculator & Zones - Tzappa's GitHub Pages</title>
+    <title data-bg="Калкулатор на пулс и пулсови зони">Heart Rate Calculator & Zones - Tzappa's GitHub Pages</title>
     <link rel="stylesheet" href="running-time-table.css">
+    <script src="lang.js"></script>
     <style>
         /* Heart Rate Zone Colors */
         .zone1 { background-color: rgba(34, 197, 94, 0.2); color: #eee; font-weight: 500; }
@@ -18,18 +19,19 @@
     <main class="calculator-container">
         <div class="content-wrapper">
             <header>
-                <h1 class="main-title">Heart Rate Calculator & Zones</h1>
-                <p class="section-title" style="text-align: center; margin-top: -1rem;">Calculate your maximum heart rate and personalized training zones</p>
+                <div class="page-lang"><a id="lang" href="?lang=bg" lang="bg" hreflang="bg" title="Български" aria-label="Български">БГ</a></div>
+                <h1 class="main-title" data-bg="Калкулатор на пулс и пулсови зони">Heart Rate Calculator & Zones</h1>
+                <p class="section-title" style="text-align: center; margin-top: -1rem;" data-bg="Изчислете максималния си пулс и личните си тренировъчни зони">Calculate your maximum heart rate and personalized training zones</p>
             </header>
 
             <div class="calculator-layout">
                 <section class="calculator-form-section">
                     <article class="card">
-                        <h2 class="section-title">Maximum Heart Rate Calculator</h2>
+                        <h2 class="section-title" data-bg="Калкулатор на максимален пулс">Maximum Heart Rate Calculator</h2>
                         <div class="form-container">
-                            <p>Calculate your maximum heart rate using various research-based formulas:</p>
+                            <p data-bg="Изчислете максималния си пулс по една от няколко научно обосновани формули:">Calculate your maximum heart rate using various research-based formulas:</p>
                             <div class="form-group">
-                                <label for="formula">Select formula:</label>
+                                <label for="formula" data-bg="Формула:">Select formula:</label>
                                 <select id="formula" class="form-control">
                                     <option value="wingate">Wingate (2015)</option>
                                     <option value="nes">Nes (2013)</option>
@@ -40,27 +42,27 @@
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="sex">Select your sex:</label>
+                                <label for="sex" data-bg="Пол:">Select your sex:</label>
                                 <select id="sex" class="form-control">
-                                    <option value="">Select sex</option>
-                                    <option value="male">Male</option>
-                                    <option value="female">Female</option>
+                                    <option value="" data-bg="Изберете пол">Select sex</option>
+                                    <option value="male" data-bg="Мъж">Male</option>
+                                    <option value="female" data-bg="Жена">Female</option>
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="age">Enter your age:</label>
-                                <input type="number" id="age" class="form-control" min="1" max="120" placeholder="Enter age">
+                                <label for="age" data-bg="Възраст:">Enter your age:</label>
+                                <input type="number" id="age" class="form-control" min="1" max="120" placeholder="Enter age" data-bg-placeholder="Години">
                             </div>
                             <div id="formulaDescription" class="formula-description" style="margin-top: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border-radius: 6px; border-left: 3px solid #3b82f6; font-size: 0.9rem;">
-                                <strong>Selected Formula:</strong> <span id="formulaText">Wingate (2015) - Males: 208.609 - (0.716 × age), Females: 209.273 - (0.804 × age)</span>
+                                <strong data-bg="Избрана формула:">Selected Formula:</strong> <span id="formulaText">Wingate (2015) - Males: 208.609 - (0.716 × age), Females: 209.273 - (0.804 × age)</span>
                             </div>
-                            <button onclick="calculateHeartRate()" class="calculate-button">Calculate Maximum Heart Rate</button>
+                            <button onclick="calculateHeartRate()" class="calculate-button" data-bg="Изчисляване на максималния пулс">Calculate Maximum Heart Rate</button>
                             <div id="result" class="result" style="display: none;">
-                                <div class="result-title">Your Maximum Heart Rate</div>
+                                <div class="result-title" data-bg="Вашият максимален пулс">Your Maximum Heart Rate</div>
                                 <div class="result-value" id="heartRateResult"></div>
                                 <div style="margin-top: 1rem; font-size: 0.9rem; color: #d1d5db;">
-                                    <p><strong>Note:</strong> This is an estimate. Individual variations may occur.</p>
-                                    <p>Consult with healthcare professionals for personalized advice.</p>
+                                    <p><strong data-bg="Забележка:">Note:</strong> <span data-bg="Това е приблизителна оценка. Възможни са индивидуални разлики.">This is an estimate. Individual variations may occur.</span></p>
+                                    <p data-bg="За личен съвет се обърнете към лекар.">Consult with healthcare professionals for personalized advice.</p>
                                 </div>
                             </div>
                         </div>
@@ -69,42 +71,42 @@
 
                 <section class="calculator-form-section">
                     <article class="card">
-                        <h2 class="section-title">Heart Rate Zones Calculator</h2>
+                        <h2 class="section-title" data-bg="Калкулатор на пулсови зони">Heart Rate Zones Calculator</h2>
                         <div class="form-container">
-                            <p>Calculate your personalized heart rate training zones using different methods:</p>
+                            <p data-bg="Изчислете личните си тренировъчни зони по един от двата метода:">Calculate your personalized heart rate training zones using different methods:</p>
                             
                             <div class="form-group">
-                                <label for="zoneMethod">Select calculation method:</label>
+                                <label for="zoneMethod" data-bg="Метод на изчисляване:">Select calculation method:</label>
                                 <select id="zoneMethod" class="form-control">
-                                    <option value="mhr">Max Heart Rate Method</option>
-                                    <option value="karvonen">Karvonen Method (MHR - RHR)</option>
+                                    <option value="mhr" data-bg="По максимален пулс">Max Heart Rate Method</option>
+                                    <option value="karvonen" data-bg="По Карвонен (максимален минус пулс в покой)">Karvonen Method (MHR - RHR)</option>
                                 </select>
                             </div>
 
                             <div id="mhrMethod" class="method-section">
                                 <div class="form-group">
-                                    <label for="maxHR">Enter your Maximum Heart Rate (bpm):</label>
-                                    <input type="number" id="maxHR" class="form-control" min="100" max="220" placeholder="Enter Max HR">
-                                    <small style="color: #9ca3af; font-size: 0.8rem;">Use the calculator above to determine your Max HR</small>
+                                    <label for="maxHR" data-bg="Максимален пулс (уд./мин):">Enter your Maximum Heart Rate (bpm):</label>
+                                    <input type="number" id="maxHR" class="form-control" min="100" max="220" placeholder="Enter Max HR" data-bg-placeholder="Максимален пулс">
+                                    <small style="color: #9ca3af; font-size: 0.8rem;" data-bg="Можете да го изчислите с калкулатора по-горе">Use the calculator above to determine your Max HR</small>
                                 </div>
                             </div>
 
                             <div id="karvonenMethod" class="method-section" style="display: none;">
                                 <div class="form-group">
-                                    <label for="karvonenMaxHR">Maximum Heart Rate (bpm):</label>
-                                    <input type="number" id="karvonenMaxHR" class="form-control" min="100" max="220" placeholder="Enter Max HR">
+                                    <label for="karvonenMaxHR" data-bg="Максимален пулс (уд./мин):">Maximum Heart Rate (bpm):</label>
+                                    <input type="number" id="karvonenMaxHR" class="form-control" min="100" max="220" placeholder="Enter Max HR" data-bg-placeholder="Максимален пулс">
                                 </div>
                                 <div class="form-group">
-                                    <label for="restHR">Resting Heart Rate (bpm):</label>
-                                    <input type="number" id="restHR" class="form-control" min="30" max="100" placeholder="Enter Rest HR">
-                                    <small style="color: #9ca3af; font-size: 0.8rem;">Measure your resting heart rate first thing in the morning</small>
+                                    <label for="restHR" data-bg="Пулс в покой (уд./мин):">Resting Heart Rate (bpm):</label>
+                                    <input type="number" id="restHR" class="form-control" min="30" max="100" placeholder="Enter Rest HR" data-bg-placeholder="Пулс в покой">
+                                    <small style="color: #9ca3af; font-size: 0.8rem;" data-bg="Измерете пулса си в покой сутрин, веднага след събуждане">Measure your resting heart rate first thing in the morning</small>
                                 </div>
                             </div>
 
-                            <button onclick="calculateZones()" class="calculate-button">Calculate Heart Rate Zones</button>
+                            <button onclick="calculateZones()" class="calculate-button" data-bg="Изчисляване на пулсовите зони">Calculate Heart Rate Zones</button>
                             
                             <div id="zonesResult" class="result" style="display: none;">
-                                <div class="result-title">Your Heart Rate Training Zones</div>
+                                <div class="result-title" data-bg="Вашите тренировъчни пулсови зони">Your Heart Rate Training Zones</div>
                                 <div id="zonesContent" class="zones-content"></div>
                             </div>
                         </div>
@@ -113,26 +115,26 @@
 
                 <section class="time-table-section">
                     <article class="card">
-                        <h2 class="section-title">Heart Rate Zones Reference Table (based on maximum heart rate)</h2>
+                        <h2 class="section-title" data-bg="Таблица с пулсовите зони (според максималния пулс)">Heart Rate Zones Reference Table (based on maximum heart rate)</h2>
                         <div class="time-table">
                             <table>
                                 <thead id="tableHeader">
                                     <tr>
-                                        <th rowspan="2">Age</th>
-                                        <th rowspan="2" id="sexHeader" style="display: table-cell;">Sex</th>
-                                        <th rowspan="2">Maximum Heart Rate (bpm)</th>
-                                        <th>Zone 1 (50-60%)</th>
-                                        <th>Zone 2 (60-70%)</th>
-                                        <th>Zone 3 (70-80%)</th>
-                                        <th>Zone 4 (80-90%)</th>
-                                        <th>Zone 5 (90-100%)</th>
+                                        <th rowspan="2" data-bg="Възраст">Age</th>
+                                        <th rowspan="2" id="sexHeader" style="display: table-cell;" data-bg="Пол">Sex</th>
+                                        <th rowspan="2" data-bg="Максимален пулс (уд./мин)">Maximum Heart Rate (bpm)</th>
+                                        <th data-bg="Зона 1 (50-60%)">Zone 1 (50-60%)</th>
+                                        <th data-bg="Зона 2 (60-70%)">Zone 2 (60-70%)</th>
+                                        <th data-bg="Зона 3 (70-80%)">Zone 3 (70-80%)</th>
+                                        <th data-bg="Зона 4 (80-90%)">Zone 4 (80-90%)</th>
+                                        <th data-bg="Зона 5 (90-100%)">Zone 5 (90-100%)</th>
                                     </tr>
                                     <tr>
-                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;">Recovery/Easy</th>
-                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;">Aerobic Base</th>
-                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;">Aerobic Threshold</th>
-                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;">Lactate Threshold</th>
-                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;">Neuromuscular Power</th>
+                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;" data-bg="Възстановяване">Recovery/Easy</th>
+                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;" data-bg="Аеробна основа">Aerobic Base</th>
+                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;" data-bg="Аеробен праг">Aerobic Threshold</th>
+                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;" data-bg="Лактатен праг">Lactate Threshold</th>
+                                        <th style="font-size: 0.8rem; font-weight: 400; color: #9ca3af; padding-top: 0;" data-bg="Нервно-мускулна мощност">Neuromuscular Power</th>
                                     </tr>
                                 </thead>
                                 <tbody id="heartRateTable">
@@ -145,12 +147,14 @@
             </div>
 
             <footer style="margin-top: 4rem; text-align: center; font-size: 0.9rem; opacity: 0.7;">
-                <p><a href="index.html" style="color: white; text-decoration: none;">← Back to Home</a> | &copy; 2025 Tzappa</p>
+                <p><a href="index.html" style="color: white; text-decoration: none;" data-bg="← Към началната страница">← Back to Home</a> | &copy; 2025 Tzappa</p>
             </footer>
         </div>
     </main>
 
     <script>
+        const BPM = t('уд./мин', 'bpm');
+
         // Heart Rate Zones Calculator Functions
         function calculateZones() {
             const method = document.getElementById('zoneMethod').value;
@@ -159,7 +163,7 @@
             if (method === 'mhr') {
                 const maxHR = document.getElementById('maxHR').value;
                 if (!maxHR || maxHR < 100 || maxHR > 220) {
-                    alert('Please enter a valid maximum heart rate between 100 and 220 bpm');
+                    alert(t('Въведете максимален пулс между 100 и 220 уд./мин', 'Please enter a valid maximum heart rate between 100 and 220 bpm'));
                     return;
                 }
                 zones = calculateMHRZones(parseInt(maxHR));
@@ -168,15 +172,15 @@
                 const restHR = document.getElementById('restHR').value;
                 
                 if (!maxHR || maxHR < 100 || maxHR > 220) {
-                    alert('Please enter a valid maximum heart rate between 100 and 220 bpm');
+                    alert(t('Въведете максимален пулс между 100 и 220 уд./мин', 'Please enter a valid maximum heart rate between 100 and 220 bpm'));
                     return;
                 }
                 if (!restHR || restHR < 30 || restHR > 100) {
-                    alert('Please enter a valid resting heart rate between 30 and 100 bpm');
+                    alert(t('Въведете пулс в покой между 30 и 100 уд./мин', 'Please enter a valid resting heart rate between 30 and 100 bpm'));
                     return;
                 }
                 if (parseInt(restHR) >= parseInt(maxHR)) {
-                    alert('Resting heart rate must be lower than maximum heart rate');
+                    alert(t('Пулсът в покой трябва да е по-нисък от максималния', 'Resting heart rate must be lower than maximum heart rate'));
                     return;
                 }
                 zones = calculateKarvonenZones(parseInt(maxHR), parseInt(restHR));
@@ -187,11 +191,11 @@
 
         // Zone boundaries as fractions of max HR, or of heart rate reserve for Karvonen
         const ZONES = [
-            { name: 'Zone 1 - Recovery', low: 0.50, high: 0.60, description: 'Active Recovery & Warm-up' },
-            { name: 'Zone 2 - Aerobic Base', low: 0.60, high: 0.70, description: 'Fat Burning & Endurance' },
-            { name: 'Zone 3 - Aerobic', low: 0.70, high: 0.80, description: 'Aerobic Capacity' },
-            { name: 'Zone 4 - Threshold', low: 0.80, high: 0.90, description: 'Lactate Threshold' },
-            { name: 'Zone 5 - VO2 Max', low: 0.90, high: 1.00, description: 'Neuromuscular Power' }
+            { name: t('Зона 1 – Възстановяване', 'Zone 1 - Recovery'), low: 0.50, high: 0.60, description: t('Активно възстановяване и загрявка', 'Active Recovery & Warm-up') },
+            { name: t('Зона 2 – Аеробна основа', 'Zone 2 - Aerobic Base'), low: 0.60, high: 0.70, description: t('Изгаряне на мазнини и издръжливост', 'Fat Burning & Endurance') },
+            { name: t('Зона 3 – Аеробна', 'Zone 3 - Aerobic'), low: 0.70, high: 0.80, description: t('Аеробен капацитет', 'Aerobic Capacity') },
+            { name: t('Зона 4 – Прагова', 'Zone 4 - Threshold'), low: 0.80, high: 0.90, description: t('Лактатен праг', 'Lactate Threshold') },
+            { name: t('Зона 5 – VO2 max', 'Zone 5 - VO2 Max'), low: 0.90, high: 1.00, description: t('Нервно-мускулна мощност', 'Neuromuscular Power') }
         ];
 
         function calculateMHRZones(maxHR) {
@@ -213,11 +217,11 @@
 
         function displayZones(zones, method) {
             const zonesContent = document.getElementById('zonesContent');
-            const methodText = method === 'mhr' ? 'Max Heart Rate Method' : 'Karvonen Method (MHR - RHR)';
-            const percentBase = method === 'mhr' ? 'Max HR' : 'Heart Rate Reserve';
+            const methodText = method === 'mhr' ? t('По максимален пулс', 'Max Heart Rate Method') : t('По Карвонен (максимален минус пулс в покой)', 'Karvonen Method (MHR - RHR)');
+            const percentBase = method === 'mhr' ? t('максималния пулс', 'Max HR') : t('пулсовия резерв', 'Heart Rate Reserve');
             
             let html = `<div style="margin-bottom: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border-radius: 6px; border-left: 3px solid #3b82f6;">
-                <strong>Calculation Method:</strong> ${methodText}
+                <strong>${t('Метод:', 'Calculation Method:')}</strong> ${methodText}
             </div>`;
             
             html += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">';
@@ -235,9 +239,9 @@
                 html += `
                     <div style="padding: 1rem; background: ${color.bg}; border-radius: 8px; border-left: 4px solid ${color.border};">
                         <div style="font-weight: 600; color: ${color.text}; margin-bottom: 0.5rem;">${zone.name}</div>
-                        <div style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.25rem;">${zone.min} - ${zone.max} bpm</div>
+                        <div style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.25rem;">${zone.min} - ${zone.max} ${BPM}</div>
                         <div style="font-size: 0.9rem; color: #d1d5db; margin-bottom: 0.5rem;">${zone.description}</div>
-                        <div style="font-size: 0.8rem; color: #9ca3af;">${Math.round(zone.low * 100)}% - ${Math.round(zone.high * 100)}% of ${percentBase}</div>
+                        <div style="font-size: 0.8rem; color: #9ca3af;">${Math.round(zone.low * 100)}% - ${Math.round(zone.high * 100)}% ${t('от', 'of')} ${percentBase}</div>
                     </div>
                 `;
             });
@@ -263,8 +267,8 @@
 
         function transferMaxHR() {
             const maxHRResult = document.getElementById('heartRateResult').textContent;
-            if (maxHRResult && maxHRResult.includes('bpm')) {
-                const maxHR = maxHRResult.replace(' bpm', '');
+            if (maxHRResult && maxHRResult.includes(BPM)) {
+                const maxHR = maxHRResult.replace(' ' + BPM, '');
                 document.getElementById('maxHR').value = maxHR;
                 document.getElementById('karvonenMaxHR').value = maxHR;
             }
@@ -277,21 +281,21 @@
             const formula = document.getElementById('formula').value;
             
             if (!age || age < 1 || age > 120) {
-                alert('Please enter a valid age between 1 and 120');
+                alert(t('Въведете възраст между 1 и 120 години', 'Please enter a valid age between 1 and 120'));
                 return;
             }
             
             // Only require sex for formulas that need it
             const needsSex = formula === 'wingate';
             if (needsSex && !sex) {
-                alert('Please select your sex');
+                alert(t('Изберете пол', 'Please select your sex'));
                 return;
             }
 
             let maxHeartRate = calculateMaxHeartRate(age, sex, formula);
             const result = Math.round(maxHeartRate);
             
-            document.getElementById('heartRateResult').textContent = result + ' bpm';
+            document.getElementById('heartRateResult').textContent = result + ' ' + BPM;
             document.getElementById('result').style.display = 'block';
             
             // Transfer result to zones calculator
@@ -328,31 +332,31 @@
             
             switch(formula) {
                 case 'wingate':
-                    description = 'Wingate (2015) - Males: 208.609 - (0.716 × age), Females: 209.273 - (0.804 × age)';
+                    description = t('Wingate (2015): мъже: 208,609 − (0,716 × възраст), жени: 209,273 − (0,804 × възраст)', 'Wingate (2015) - Males: 208.609 - (0.716 × age), Females: 209.273 - (0.804 × age)');
                     needsSex = true;
                     break;
                 case 'haskell':
-                    description = 'Haskell & Fox (1971) - 220 - age';
+                    description = t('Haskell & Fox (1971): 220 − възраст', 'Haskell & Fox (1971) - 220 - age');
                     needsSex = false;
                     break;
                 case 'inbar':
-                    description = 'Inbar (1994) - 205.8 - (0.685 × age)';
+                    description = t('Inbar (1994): 205,8 − (0,685 × възраст)', 'Inbar (1994) - 205.8 - (0.685 × age)');
                     needsSex = false;
                     break;
                 case 'tanaka':
-                    description = 'Tanaka, Monahan & Seals (2001) - 208 - (0.7 × age)';
+                    description = t('Tanaka, Monahan & Seals (2001): 208 − (0,7 × възраст)', 'Tanaka, Monahan & Seals (2001) - 208 - (0.7 × age)');
                     needsSex = false;
                     break;
                 case 'oakland':
-                    description = 'Oakland University (2007) - 192 - (0.007 × age²)';
+                    description = t('Oakland University (2007): 192 − (0,007 × възраст²)', 'Oakland University (2007) - 192 - (0.007 × age²)');
                     needsSex = false;
                     break;
                 case 'nes':
-                    description = 'Nes (2013) - 211 - (0.64 × age)';
+                    description = t('Nes (2013): 211 − (0,64 × възраст)', 'Nes (2013) - 211 - (0.64 × age)');
                     needsSex = false;
                     break;
                 default:
-                    description = 'Wingate (2015) - Males: 208.609 - (0.716 × age), Females: 209.273 - (0.804 × age)';
+                    description = t('Wingate (2015): мъже: 208,609 − (0,716 × възраст), жени: 209,273 − (0,804 × възраст)', 'Wingate (2015) - Males: 208.609 - (0.716 × age), Females: 209.273 - (0.804 × age)');
                     needsSex = true;
             }
             
@@ -403,7 +407,7 @@
                     const maleRow = document.createElement('tr');
                     maleRow.innerHTML = `
                         <td style="font-weight: 500;">${age}</td>
-                        <td style="font-weight: 500; color: #3b82f6;">Male</td>
+                        <td style="font-weight: 500; color: #3b82f6;">${t('Мъж', 'Male')}</td>
                         <td style="color: #f25050; font-weight: 600;">${roundedMaleMaxHR}</td>
                         ${zoneCells(roundedMaleMaxHR)}
                     `;
@@ -413,7 +417,7 @@
                     const femaleRow = document.createElement('tr');
                     femaleRow.innerHTML = `
                         <td style="font-weight: 500;">${age}</td>
-                        <td style="font-weight: 500; color: #ec4899;">Female</td>
+                        <td style="font-weight: 500; color: #ec4899;">${t('Жена', 'Female')}</td>
                         <td style="color: #f25050; font-weight: 600;">${roundedFemaleMaxHR}</td>
                         ${zoneCells(roundedFemaleMaxHR)}
                     `;
